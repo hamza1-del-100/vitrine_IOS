@@ -9,6 +9,7 @@ const view = $("#view");
 const IS_NATIVE = Boolean(
   window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()
 );
+if (IS_NATIVE) document.documentElement.classList.add("native-ios");
 
 /* ============================================================ Moteur iOS autonome (Capacitor) */
 const IOSBackend = (() => {
