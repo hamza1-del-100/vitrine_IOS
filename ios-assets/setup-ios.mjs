@@ -71,119 +71,38 @@ fs.writeFileSync(appDelegatePath, appDelegateCode, "utf8");
 console.log("✔ AppDelegate.swift configuré (AVAudioSession .playback)");
 
 
-/* 3. Native floating glass capsule. UIKit owns this control; selected icon alone turns violet. */
-const viewControllerPath = path.join(APP_DIR, "ViewController.swift");
-const viewControllerCode = `import UIKit
+/* 3. Native system tab bar. Capacitor 8.5+ creates its bridge in SceneDelegate, not Main.storyboard. */
+const nativeControllerCode = "final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelegate {\n    private let vitrineTabBar = UITabBar()\n    private let destinations = [\"home\", \"search\", \"playlists\", \"settings\"]\n\n    override func viewDidLoad() {\n        super.viewDidLoad()\n        vitrineTabBar.translatesAutoresizingMaskIntoConstraints = false\n        vitrineTabBar.delegate = self\n        vitrineTabBar.isTranslucent = true\n        vitrineTabBar.backgroundColor = .clear\n        vitrineTabBar.tintColor = UIColor(red: 0.65, green: 0.53, blue: 0.98, alpha: 1)\n        vitrineTabBar.unselectedItemTintColor = .white\n        vitrineTabBar.itemPositioning = .fill\n        vitrineTabBar.items = [\n            UITabBarItem(title: \"Home\", image: UIImage(systemName: \"house\"), selectedImage: UIImage(systemName: \"house.fill\")),\n            UITabBarItem(title: \"Search\", image: UIImage(systemName: \"magnifyingglass\"), selectedImage: UIImage(systemName: \"magnifyingglass\")),\n            UITabBarItem(title: \"Playlists\", image: UIImage(systemName: \"music.note.list\"), selectedImage: UIImage(systemName: \"music.note.list\")),\n            UITabBarItem(title: \"Settings\", image: UIImage(systemName: \"slider.horizontal.3\"), selectedImage: UIImage(systemName: \"slider.horizontal.3\"))\n        ]\n\n        // iOS 26 renders the system UITabBar with Apple's Liquid Glass treatment.\n        // Earlier iOS versions receive a native UIKit blur fallback.\n        if #unavailable(iOS 26.0) {\n            let appearance = UITabBarAppearance()\n            appearance.configureWithDefaultBackground()\n            appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)\n            appearance.backgroundColor = UIColor.black.withAlphaComponent(0.18)\n            appearance.shadowColor = .clear\n            vitrineTabBar.standardAppearance = appearance\n            if #available(iOS 15.0, *) {\n                vitrineTabBar.scrollEdgeAppearance = appearance\n            }\n        }\n\n        // Inset the real system tab bar so it floats above the home indicator.\n        vitrineTabBar.layer.cornerRadius = 30\n        vitrineTabBar.layer.masksToBounds = true\n        view.addSubview(vitrineTabBar)\n        NSLayoutConstraint.activate([\n            vitrineTabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),\n            vitrineTabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),\n            vitrineTabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),\n            vitrineTabBar.heightAnchor.constraint(equalToConstant: 68)\n        ])\n        vitrineTabBar.selectedItem = vitrineTabBar.items?.first\n    }\n\n    override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()\n        view.bringSubviewToFront(vitrineTabBar)\n    }\n\n    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {\n        let index = item.tag\n        guard destinations.indices.contains(index) else { return }\n        let destination = destinations[index]\n        let script = \"document.querySelector('[data-view=\\\"\\\\(destination)\\\"]')?.click();\"\n        bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)\n    }\n}";
+fs.appendFileSync(appDelegatePath, "\n" + nativeControllerCode + "\n", "utf8");
+
+// Capacitor 8.5+ launches the bridge from SceneDelegate in code. Make it instantiate our subclass.
+const sceneDelegatePath = path.join(APP_DIR, "SceneDelegate.swift");
+const sceneDelegateCode = `import UIKit
 import Capacitor
 
-final class ViewController: CAPBridgeViewController {
-    private let capsule = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
-    private let stack = UIStackView()
-    private var tabButtons: [UIButton] = []
-    private let destinations = ["home", "search", "playlists", "settings"]
-    private let symbols = ["house.fill", "magnifyingglass", "music.note.list", "slider.horizontal.3"]
-    private let titles = ["Home", "Search", "Playlists", "Settings"]
-    private var selectedIndex = 0
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        capsule.translatesAutoresizingMaskIntoConstraints = false
-        capsule.clipsToBounds = true
-        capsule.layer.cornerRadius = 29
-        capsule.layer.borderWidth = 1
-        capsule.layer.borderColor = UIColor.white.withAlphaComponent(0.13).cgColor
-        view.addSubview(capsule)
-
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.axis = .horizontal
-        stack.alignment = .fill
-        stack.distribution = .fillEqually
-        stack.spacing = 2
-        capsule.contentView.addSubview(stack)
-
-        for index in destinations.indices {
-            let button = UIButton(type: .system)
-            var config = UIButton.Configuration.plain()
-            config.image = UIImage(systemName: symbols[index])?.withTintColor(.white, renderingMode: .alwaysOriginal)
-            config.attributedTitle = AttributedString(titles[index], attributes: AttributeContainer([
-                .foregroundColor: UIColor.white,
-                .font: UIFont.systemFont(ofSize: 10, weight: .semibold)
-            ]))
-            config.imagePlacement = .top
-            config.imagePadding = 4
-            config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 2, bottom: 5, trailing: 2)
-            button.configuration = config
-            button.tag = index
-            button.addTarget(self, action: #selector(selectTab(_:)), for: .touchUpInside)
-            stack.addArrangedSubview(button)
-            tabButtons.append(button)
-        }
-        NSLayoutConstraint.activate([
-            capsule.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-            capsule.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            capsule.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
-            capsule.heightAnchor.constraint(equalToConstant: 66),
-            stack.leadingAnchor.constraint(equalTo: capsule.contentView.leadingAnchor, constant: 5),
-            stack.trailingAnchor.constraint(equalTo: capsule.contentView.trailingAnchor, constant: -5),
-            stack.topAnchor.constraint(equalTo: capsule.contentView.topAnchor, constant: 3),
-            stack.bottomAnchor.constraint(equalTo: capsule.contentView.bottomAnchor, constant: -3)
-        ])
-        updateSelection()
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let appWindow = UIWindow(windowScene: windowScene)
+        appWindow.rootViewController = VitrineBridgeViewController()
+        window = appWindow
+        appWindow.makeKeyAndVisible()
+        SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
-    @objc private func selectTab(_ sender: UIButton) {
-        selectedIndex = sender.tag
-        updateSelection()
-        let destination = destinations[selectedIndex]
-        let script = "document.querySelector('[data-view=\\\"\\(destination)\\\"]')?.click();"
-        bridge?.webView?.evaluateJavaScript(script)
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
 
-    private func updateSelection() {
-        for (index, button) in tabButtons.enumerated() {
-            var config = button.configuration ?? UIButton.Configuration.plain()
-            let iconColor = index == selectedIndex
-                ? UIColor(red: 0.65, green: 0.53, blue: 0.98, alpha: 1)
-                : UIColor.white
-            config.image = UIImage(systemName: symbols[index])?.withTintColor(iconColor, renderingMode: .alwaysOriginal)
-            button.configuration = config
-            button.backgroundColor = index == selectedIndex
-                ? UIColor.white.withAlphaComponent(0.10)
-                : .clear
-            button.layer.cornerRadius = 22
-        }
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 }
 `;
-fs.writeFileSync(viewControllerPath, viewControllerCode, "utf8");
-
-// 3b. Make the storyboard instantiate our custom Capacitor bridge controller.
-// Without this, UIKit can keep loading the stock controller and the web CSS
-// hides its own navigation, leaving an empty black area at the bottom.
-const storyboardPath = path.join(APP_DIR, "Base.lproj", "Main.storyboard");
-if (!fs.existsSync(storyboardPath)) {
-  throw new Error("Main.storyboard introuvable : impossible de connecter le contrôleur natif Vitrine.");
-}
-let storyboard = fs.readFileSync(storyboardPath, "utf8");
-if (!storyboard.includes('customClass="ViewController"')) {
-  storyboard = storyboard.replace(
-    /customClass="(?:CAPBridgeViewController|ViewController)"/,
-    'customClass="ViewController"'
-  );
-}
-if (!/customClass="ViewController"[^>]*customModule="App"/.test(storyboard)) {
-  storyboard = storyboard.replace(
-    /customClass="ViewController"(?![^>]*customModule=)/,
-    'customClass="ViewController" customModule="App" customModuleProvider="target"'
-  );
-}
-if (!storyboard.includes('customClass="ViewController"')) {
-  throw new Error("Le contrôleur Vitrine n'a pas pu être affecté au storyboard.");
-}
-fs.writeFileSync(storyboardPath, storyboard, "utf8");
-console.log("✔ Main.storyboard connecté à ViewController (capsule native)");
-
-console.log("✔ Native floating Vitrine capsule configured");
+fs.writeFileSync(sceneDelegatePath, sceneDelegateCode, "utf8");
+console.log("✔ SceneDelegate now launches VitrineBridgeViewController with the native UITabBar");
 
 // 4. Icône 1024x1024 & Splash sombre
 const iconSrc = path.join(__dirname, "AppIcon-512@2x.png");
