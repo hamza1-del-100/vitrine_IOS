@@ -1091,7 +1091,8 @@ const GENRES = [
 function go(v) {
   S.view = v;
   $("#player").classList.remove("expanded");
-  $$("#sidebar [data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
+  const tab = v.startsWith("playlist:") ? "playlists" : v === "library" ? "settings" : v;
+  $("#sidebar [data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === tab));
   render();
   $("#main").scrollTop = 0;
 }
@@ -1107,6 +1108,7 @@ function render() {
   if (v === "search") return renderSearch();
   if (v === "library") return renderLibrary();
   if (v === "playlists") return renderPlaylistsPage();
+  if (v === "settings") return renderSettings();
   if (v.startsWith("playlist:")) return renderPlaylist(v.slice(9));
 }
 
@@ -1256,6 +1258,132 @@ function renderPlaylist(pid) {
     await api(`/api/playlists/${pid}`, { method: "DELETE" });
     await loadLibrary(); go(isMobile() ? "playlists" : "home");
   };
+}
+
+
+/* ------------------------------------------------------------ Vitrine redesigned screens */
+function openQuickAdd() {
+  const items = [
+    ["▱", "Import audio files", () => { go("library"); toast("Your downloaded music is available in Library."); }],
+    ["♫", "Import Spotify playlist", () => toast("Spotify playlist import is not connected in this build.", true)]
+  ];
+  menu.innerHTML = "";
+  items.forEach(([icon, label, action]) => {
+    const b = document.createElement("button");
+    b.className = "quick-menu-item";
+    b.innerHTML = '<span class="quick-menu-icon">' + icon + '</span><span>' + label + '</span>';
+    b.onclick = () => { closeMenu(); action(); };
+    menu.appendChild(b);
+  });
+  menu.classList.add("quick-add-menu");
+  menu.classList.remove("hidden");
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(12, innerWidth - r.width - 18) + "px";
+  menu.style.top = "calc(var(--safe-top) + 54px)";
+}
+
+function renderHome() {
+  const tracks = S.lib.tracks || [];
+  const recent = (S.lib.recent || []).slice(0, 8);
+  const count = tracks.length;
+  view.innerHTML = `
+    <header class="screen-top home-top">
+      <div class="vitrine-wordmark"><span class="brand-eq">▮▮▮</span><span>VITRINE</span></div>
+      <button class="top-add" id="homeQuickAdd" aria-label="Quick add">＋</button>
+    </header>
+    <div class="eyebrow">YOUR MUSIC.</div>
+    <h1 class="editorial-title">Made for<br>moments.</h1>
+    <p class="screen-subtitle">${count} ${count === 1 ? "track" : "tracks"} in your collection</p>
+    ${count ? `
+      <div class="home-actions">
+        <button class="primary-cta" id="homeImport">＋ Add music</button>
+        <button class="secondary-cta" id="homeLibrary">Your library <span>→</span></button>
+      </div>
+      ${recent.length ? '<h2 class="section-heading">Recently played</h2>' + cards(recent) : ""}
+      <h2 class="section-heading">Your downloads</h2>
+      ${trackList(tracks)}
+    ` : `
+      <section class="empty-feature-card">
+        <div class="empty-glyph">♫</div>
+        <h2>Your library starts here</h2>
+        <p>Build your own music collection and keep your favourite tracks close.</p>
+        <button class="primary-cta" id="homeImport">＋ Import music</button>
+      </section>
+      <div class="home-secondary-link" id="homeSearchLink">Explore music <span>→</span></div>
+    `}`;
+  $("#homeQuickAdd").onclick = openQuickAdd;
+  const add = $("#homeImport"); if (add) add.onclick = openQuickAdd;
+  const lib = $("#homeLibrary"); if (lib) lib.onclick = () => go("library");
+  const explore = $("#homeSearchLink"); if (explore) explore.onclick = () => go("search");
+}
+
+function renderSearch() {
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Search</div></header>
+    <div class="eyebrow">DISCOVER SOMETHING NEW</div>
+    <h1 class="editorial-title compact-title">Find your<br>sound.</h1>
+    <p class="screen-subtitle">Search your library and available music.</p>
+    <div class="searchbox vitrine-search"><span>⌕</span>
+      <input id="q" type="search" enterkeyhint="search" placeholder="Songs, artists, albums" value="${esc(S.search.q)}" ${S.online ? "" : "disabled"}></div>
+    <div id="results"></div>
+    <section class="search-prompt" id="searchLibraryPrompt">
+      <div class="prompt-icon">♫</div><div><strong>Your library, always close.</strong><p>Browse music you've saved for offline listening.</p></div>
+      <button id="searchGoLibrary" aria-label="Open library">→</button>
+    </section>`;
+  const q = $("#q");
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { S.search.q = q.value.trim(); q.blur(); doSearch(); }
+  });
+  $("#searchGoLibrary").onclick = () => go("library");
+  renderResults();
+}
+
+function renderPlaylistsPage() {
+  const pls = Object.entries(S.lib.playlists || {}).filter(([id]) => id !== "liked");
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Playlists</div>
+      <button class="top-add" id="playlistQuickAdd" aria-label="Create playlist">＋</button></header>
+    <div class="eyebrow">YOUR MUSIC</div>
+    <h1 class="editorial-title compact-title">Playlists</h1>
+    <p class="screen-subtitle">${pls.length} personal ${pls.length === 1 ? "playlist" : "playlists"}</p>
+    <button class="primary-cta full-cta" id="mobNewPl">＋ New Playlist</button>
+    ${pls.length ? `<div class="playlist-grid">${pls.map(([id,p]) => `
+      <button class="playlist-card" data-pl="${esc(id)}"><span class="playlist-art">♫</span>
+      <strong>${esc(p.name)}</strong><small>${p.tracks.length} tracks</small></button>`).join("")}</div>`
+      : `<section class="empty-feature-card playlist-empty"><div class="empty-glyph">♫</div>
+        <h2>Music, your way.</h2><p>Create playlists for every mood, moment, and memory. Add songs from your library or Search.</p></section>`}`;
+  $("#mobNewPl").onclick = () => createPlaylist();
+  $("#playlistQuickAdd").onclick = () => createPlaylist();
+  $("[data-pl]", view).forEach(el => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+}
+
+function renderSettings() {
+  const tracks = S.lib.tracks || [];
+  const size = tracks.reduce((n,t) => n + (t.size || 0), 0);
+  const theme = localStorage.getItem("vitrine_theme") || "black";
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Settings</div></header>
+    <div class="settings-brand"><span class="brand-eq">▮▮▮</span><span>Your music. Your space.</span></div>
+    <h1 class="editorial-title compact-title">Make it<br>yours.</h1>
+    <p class="screen-subtitle">Your Vitrine preferences</p>
+    <div class="settings-section-label">LIBRARY</div>
+    <button class="settings-card settings-row" id="settingsLibrary"><span class="settings-icon">♫</span>
+      <span class="settings-copy"><strong>Music storage</strong><small>${tracks.length} tracks · ${size < 1048576 ? (size/1024).toFixed(0)+" KB" : (size/1048576).toFixed(1)+" MB"}</small></span><span class="settings-chevron">›</span></button>
+    <div class="settings-section-label">APPEARANCE</div>
+    <section class="settings-card appearance-card"><div><strong>Theme</strong><small>Choose how Vitrine looks.</small></div>
+      <div class="theme-switch"><button data-theme="black" class="${theme === "black" ? "selected" : ""}">Black</button><button data-theme="white" class="${theme === "white" ? "selected" : ""}">White</button></div></section>
+    <div class="settings-section-label">PLAYBACK</div>
+    <section class="settings-card playback-card"><span class="settings-icon">♫</span><span class="settings-copy"><strong>Now playing</strong><small>${current() ? esc(current().title) + " · " + esc(current().artist) : "Nothing playing"}</small></span></section>
+    <div class="settings-section-label">YOUR COLLECTION</div>
+    <button class="settings-card settings-row" id="settingsLiked"><span class="settings-icon">♡</span><span class="settings-copy"><strong>Liked tracks</strong><small>${liked().length} saved tracks</small></span><span class="settings-chevron">›</span></button>`;
+  $("#settingsLibrary").onclick = () => go("library");
+  $("#settingsLiked").onclick = () => go("playlist:liked");
+  $("[data-theme]", view).forEach(btn => btn.onclick = () => {
+    localStorage.setItem("vitrine_theme", btn.dataset.theme);
+    document.documentElement.classList.toggle("light-theme", btn.dataset.theme === "white");
+    renderSettings();
+  });
+  document.documentElement.classList.toggle("light-theme", theme === "white");
 }
 
 /* ------------------------------------------------------------ démarrage */
