@@ -1,4 +1,4 @@
-/* Nghma - lecteur de musique Desktop (Linux) & iOS (Capacitor), en ligne + hors-ligne */
+/* Vitrine music player — Capacitor iOS and desktop frontend */
 "use strict";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -345,7 +345,7 @@ const IOSBackend = (() => {
         tracks.push(copy);
       }
       tracks.sort((a, b) => (b.added || 0) - (a.added || 0));
-      return { tracks, playlists: db.playlists, recent: (db.recent || []).slice(0, 30), path: "Stockage interne iPhone (Nghma)" };
+      return { tracks, playlists: db.playlists, recent: (db.recent || []).slice(0, 30), path: "Stockage interne iPhone (Vitrine)" };
     }
     if (method === "GET" && p === "/api/downloads") {
       return { ...downloads };
@@ -790,11 +790,11 @@ function updateNowPlaying() {
   $("#npTitle").textContent = t ? t.title : "Aucun titre";
   $("#npArtist").textContent = t ? t.artist : "";
   $("#npThumb").src = thumb(t);
-  document.title = t ? `${t.title} • ${t.artist}` : "Nghma";
+  document.title = t ? `${t.title} • ${t.artist}` : "Vitrine";
   if (t && "mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.artist, album: "Nghma",
+        title: t.title, artist: t.artist, album: "Vitrine",
         artwork: [{ src: new URL(thumb(t), location.href).href, sizes: "512x512" }],
       });
     } catch { /* non supporté */ }
