@@ -4,7 +4,7 @@ Lecteur de musique **Desktop (Linux)** & **iPhone (iOS)** — streaming en ligne
 
 ## Fonctionnalités
 - **En ligne** : Recherche instantanée et streaming audio M4A haute qualité.
-- **Hors-ligne (sans Wi-Fi)** : Téléchargement des titres et pochettes sur l'appareil (`~/Music/Vitrine` sur Linux, stockage interne `Filesystem` sur iPhone). Passage automatique en mode hors-ligne.
+- **Hors-ligne (sans Wi-Fi)** : Téléchargement des titres et pochettes sur l'appareil (`~/Music/Nghma` (existing desktop data folder retained) sur Linux, stockage interne `Filesystem` sur iPhone). Passage automatique en mode hors-ligne.
 - **Playlists & Titres likés** : Téléchargement automatique optionnel des titres likés, file d'attente, lecture aléatoire et répétition.
 - **iPhone (iOS)** :
   - Interface mobile adaptée (barre d'onglets en bas, Dynamic Island / Safe Area, mini-lecteur + lecteur plein écran).
