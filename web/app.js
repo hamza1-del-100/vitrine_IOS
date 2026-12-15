@@ -1009,6 +1009,7 @@ view.addEventListener("contextmenu", (e) => {
 const menu = $("#menu");
 function openMenu(e, t, ctx = {}) {
   e.stopPropagation();
+  menu.classList.remove("quick-add-menu");
   const items = [
     ["Lire ensuite", () => addToQueue(t, true)],
     ["Ajouter à la file d'attente", () => addToQueue(t, false)],
