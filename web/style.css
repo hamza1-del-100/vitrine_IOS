@@ -331,3 +331,11 @@ html, body {
   #sidebar nav a .ic { color: inherit; }
   #player { background: #242426; border: 1px solid rgba(255,255,255,.08); }
 }
+
+
+/* Native iOS shell: the real UIKit tab bar is supplied by ViewController.swift. */
+@media (max-width: 768px) {
+  .native-ios #sidebar { display: none !important; }
+  .native-ios #main { padding-bottom: calc(142px + 50px + var(--safe-bottom)); }
+  .native-ios #player { bottom: calc(50px + var(--safe-bottom)); }
+}
