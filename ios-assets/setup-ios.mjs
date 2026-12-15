@@ -104,14 +104,15 @@ final class ViewController: CAPBridgeViewController {
         for index in destinations.indices {
             let button = UIButton(type: .system)
             var config = UIButton.Configuration.plain()
-            config.image = UIImage(systemName: symbols[index])
-            config.title = titles[index]
+            config.image = UIImage(systemName: symbols[index])?.withTintColor(.white, renderingMode: .alwaysOriginal)
+            config.attributedTitle = AttributedString(titles[index], attributes: AttributeContainer([
+                .foregroundColor: UIColor.white,
+                .font: UIFont.systemFont(ofSize: 10, weight: .semibold)
+            ]))
             config.imagePlacement = .top
             config.imagePadding = 4
             config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 2, bottom: 5, trailing: 2)
-            config.baseForegroundColor = .white
             button.configuration = config
-            button.titleLabel?.font = .systemFont(ofSize: 10, weight: .semibold)
             button.tag = index
             button.addTarget(self, action: #selector(selectTab(_:)), for: .touchUpInside)
             stack.addArrangedSubview(button)
@@ -141,9 +142,10 @@ final class ViewController: CAPBridgeViewController {
     private func updateSelection() {
         for (index, button) in tabButtons.enumerated() {
             var config = button.configuration ?? UIButton.Configuration.plain()
-            config.baseForegroundColor = index == selectedIndex
+            let iconColor = index == selectedIndex
                 ? UIColor(red: 0.65, green: 0.53, blue: 0.98, alpha: 1)
                 : UIColor.white
+            config.image = UIImage(systemName: symbols[index])?.withTintColor(iconColor, renderingMode: .alwaysOriginal)
             button.configuration = config
             button.backgroundColor = index == selectedIndex
                 ? UIColor.white.withAlphaComponent(0.10)
