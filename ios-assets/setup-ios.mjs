@@ -71,63 +71,90 @@ fs.writeFileSync(appDelegatePath, appDelegateCode, "utf8");
 console.log("✔ AppDelegate.swift configuré (AVAudioSession .playback)");
 
 
-/* 3. Native UIKit tab bar. UIKit owns the tab bar so iOS renders its real system material. */
+/* 3. Native floating glass capsule. UIKit owns this control; selected icon alone turns violet. */
 const viewControllerPath = path.join(APP_DIR, "ViewController.swift");
 const viewControllerCode = `import UIKit
 import Capacitor
 
-final class ViewController: CAPBridgeViewController, UITabBarDelegate {
-    private let vitrineTabBar = UITabBar()
-    private var tabBarHeight: NSLayoutConstraint?
-
-    private let destinations: [Int: String] = [
-        0: "home",
-        1: "search",
-        2: "library",
-        3: "playlist:liked",
-        4: "playlists"
-    ]
+final class ViewController: CAPBridgeViewController {
+    private let capsule = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+    private let stack = UIStackView()
+    private var tabButtons: [UIButton] = []
+    private let destinations = ["home", "search", "playlists", "settings"]
+    private let symbols = ["house.fill", "magnifyingglass", "music.note.list", "slider.horizontal.3"]
+    private let titles = ["Home", "Search", "Playlists", "Settings"]
+    private var selectedIndex = 0
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        capsule.translatesAutoresizingMaskIntoConstraints = false
+        capsule.clipsToBounds = true
+        capsule.layer.cornerRadius = 29
+        capsule.layer.borderWidth = 1
+        capsule.layer.borderColor = UIColor.white.withAlphaComponent(0.13).cgColor
+        view.addSubview(capsule)
 
-        vitrineTabBar.delegate = self
-        vitrineTabBar.items = [
-            UITabBarItem(title: "Home", image: UIImage(systemName: "house"), tag: 0),
-            UITabBarItem(title: "Search", image: UIImage(systemName: "magnifyingglass"), tag: 1),
-            UITabBarItem(title: "Library", image: UIImage(systemName: "music.note.list"), tag: 2),
-            UITabBarItem(title: "Liked", image: UIImage(systemName: "heart"), tag: 3),
-            UITabBarItem(title: "Playlists", image: UIImage(systemName: "square.stack"), tag: 4)
-        ]
-        vitrineTabBar.selectedItem = vitrineTabBar.items?.first
-        vitrineTabBar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(vitrineTabBar)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.axis = .horizontal
+        stack.alignment = .fill
+        stack.distribution = .fillEqually
+        stack.spacing = 2
+        capsule.contentView.addSubview(stack)
 
-        tabBarHeight = vitrineTabBar.heightAnchor.constraint(equalToConstant: 49)
+        for index in destinations.indices {
+            let button = UIButton(type: .system)
+            var config = UIButton.Configuration.plain()
+            config.image = UIImage(systemName: symbols[index])
+            config.title = titles[index]
+            config.imagePlacement = .top
+            config.imagePadding = 4
+            config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 2, bottom: 5, trailing: 2)
+            config.baseForegroundColor = .white
+            button.configuration = config
+            button.titleLabel?.font = .systemFont(ofSize: 10, weight: .semibold)
+            button.tag = index
+            button.addTarget(self, action: #selector(selectTab(_:)), for: .touchUpInside)
+            stack.addArrangedSubview(button)
+            tabButtons.append(button)
+        }
         NSLayoutConstraint.activate([
-            vitrineTabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            vitrineTabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            vitrineTabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tabBarHeight!
+            capsule.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            capsule.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            capsule.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            capsule.heightAnchor.constraint(equalToConstant: 66),
+            stack.leadingAnchor.constraint(equalTo: capsule.contentView.leadingAnchor, constant: 5),
+            stack.trailingAnchor.constraint(equalTo: capsule.contentView.trailingAnchor, constant: -5),
+            stack.topAnchor.constraint(equalTo: capsule.contentView.topAnchor, constant: 3),
+            stack.bottomAnchor.constraint(equalTo: capsule.contentView.bottomAnchor, constant: -3)
         ])
+        updateSelection()
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        tabBarHeight?.constant = 49 + view.safeAreaInsets.bottom
-    }
-
-    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-        guard let destination = destinations[item.tag] else { return }
-        let escaped = destination.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "'", with: "\\'")
-        let script = "document.querySelector('[data-view=\\\"\\(escaped)\\\"]')?.click();";
+    @objc private func selectTab(_ sender: UIButton) {
+        selectedIndex = sender.tag
+        updateSelection()
+        let destination = destinations[selectedIndex]
+        let script = "document.querySelector('[data-view=\\\"\\(destination)\\\"]')?.click();"
         bridge?.webView?.evaluateJavaScript(script)
+    }
+
+    private func updateSelection() {
+        for (index, button) in tabButtons.enumerated() {
+            var config = button.configuration ?? UIButton.Configuration.plain()
+            config.baseForegroundColor = index == selectedIndex
+                ? UIColor(red: 0.65, green: 0.53, blue: 0.98, alpha: 1)
+                : UIColor.white
+            button.configuration = config
+            button.backgroundColor = index == selectedIndex
+                ? UIColor.white.withAlphaComponent(0.10)
+                : .clear
+            button.layer.cornerRadius = 22
+        }
     }
 }
 `;
 fs.writeFileSync(viewControllerPath, viewControllerCode, "utf8");
-console.log("✔ Native Vitrine UIKit tab bar configured");
+console.log("✔ Native floating Vitrine capsule configured");
 
 // 4. Icône 1024x1024 & Splash sombre
 const iconSrc = path.join(__dirname, "AppIcon-512@2x.png");
