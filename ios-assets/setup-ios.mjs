@@ -181,7 +181,7 @@ console.log("✔ AppDelegate, SceneDelegate and native tab bar configured");
 const separateSceneDelegate = path.join(APP_DIR, "SceneDelegate.swift");
 fs.writeFileSync(
   separateSceneDelegate,
-  "// SceneDelegate is implemented in AppDelegate.swift.\\n",
+  "// SceneDelegate is implemented in AppDelegate.swift.",
   "utf8"
 );
 
