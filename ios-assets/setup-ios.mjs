@@ -156,6 +156,33 @@ final class ViewController: CAPBridgeViewController {
 }
 `;
 fs.writeFileSync(viewControllerPath, viewControllerCode, "utf8");
+
+// 3b. Make the storyboard instantiate our custom Capacitor bridge controller.
+// Without this, UIKit can keep loading the stock controller and the web CSS
+// hides its own navigation, leaving an empty black area at the bottom.
+const storyboardPath = path.join(APP_DIR, "Base.lproj", "Main.storyboard");
+if (!fs.existsSync(storyboardPath)) {
+  throw new Error("Main.storyboard introuvable : impossible de connecter le contrôleur natif Vitrine.");
+}
+let storyboard = fs.readFileSync(storyboardPath, "utf8");
+if (!storyboard.includes('customClass="ViewController"')) {
+  storyboard = storyboard.replace(
+    /customClass="(?:CAPBridgeViewController|ViewController)"/,
+    'customClass="ViewController"'
+  );
+}
+if (!/customClass="ViewController"[^>]*customModule="App"/.test(storyboard)) {
+  storyboard = storyboard.replace(
+    /customClass="ViewController"(?![^>]*customModule=)/,
+    'customClass="ViewController" customModule="App" customModuleProvider="target"'
+  );
+}
+if (!storyboard.includes('customClass="ViewController"')) {
+  throw new Error("Le contrôleur Vitrine n'a pas pu être affecté au storyboard.");
+}
+fs.writeFileSync(storyboardPath, storyboard, "utf8");
+console.log("✔ Main.storyboard connecté à ViewController (capsule native)");
+
 console.log("✔ Native floating Vitrine capsule configured");
 
 // 4. Icône 1024x1024 & Splash sombre
