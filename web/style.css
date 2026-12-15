@@ -301,3 +301,33 @@ input[type=range]:hover::-webkit-slider-thumb { opacity: 1; }
   }
   .toast { bottom: calc(134px + var(--safe-bottom)); }
 }
+
+
+/* Vitrine visual refresh — neutral Apple-style palette; playback logic unchanged */
+:root {
+  --bg: #000;
+  --panel: #111113;
+  --panel2: #1c1c1e;
+  --hover: #2c2c2e;
+  --text: #f5f5f7;
+  --muted: #98989f;
+  --accent: #f5f5f7;
+  --danger: #ff453a;
+}
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+#main { background: linear-gradient(180deg, #171719 0, #080809 280px); }
+.card, .modal-card, .q-item, .tr { border-radius: 12px; }
+.searchbox { background: #1c1c1e; border: 1px solid rgba(255,255,255,.08); }
+.chip { background: #242426; }
+.btn-play, .accent-btn { background: #f5f5f7; color: #111; border-color: #f5f5f7; }
+.btn-play:hover, .accent-btn:hover { background: #fff; }
+.icon-btn.on, .tr.playing .title, .tr.playing .num, .dl-done { color: #fff !important; }
+@media (max-width: 768px) {
+  #sidebar { background: #111113; border-top-color: rgba(255,255,255,.12); }
+  #sidebar nav a.active { color: #fff; }
+  #sidebar nav a .ic { color: inherit; }
+  #player { background: #242426; border: 1px solid rgba(255,255,255,.08); }
+}
