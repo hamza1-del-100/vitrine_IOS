@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Génère et configure le projet Xcode iOS (Capacitor) pour Nghma :
+ * Génère et configure le projet Xcode iOS (Capacitor) pour Vitrine :
  * - Icône 1024x1024 sans canal alpha + Splash sombre
  * - UIBackgroundModes (audio) + UIUserInterfaceStyle (Dark) dans Info.plist
  * - AVAudioSession (.playback) + contrôles écran verrouillé dans AppDelegate.swift
@@ -78,7 +78,7 @@ const splashDestDir = path.join(APP_DIR, "Assets.xcassets", "Splash.imageset");
 for (const name of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
   fs.copyFileSync(splashSrc, path.join(splashDestDir, name));
 }
-console.log("✔ Icône Nghma & Splash sombre copiés");
+console.log("✔ Icône Vitrine & Splash sombre copiés");
 
 // 4. Synchronisation finale Capacitor
 execSync("npx cap sync ios", { stdio: "inherit" });
