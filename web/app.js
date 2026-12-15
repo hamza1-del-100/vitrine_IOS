@@ -1103,6 +1103,7 @@ document.getElementById("sidebar").addEventListener("click", (e) => {
 
 function render() {
   S.lists = {};
+  document.documentElement.classList.toggle("light-theme", localStorage.getItem("vitrine_theme") === "white");
   const v = S.view;
   if (v === "home") return renderHome();
   if (v === "search") return renderSearch();
@@ -1264,7 +1265,7 @@ function renderPlaylist(pid) {
 /* ------------------------------------------------------------ Vitrine redesigned screens */
 function openQuickAdd() {
   const items = [
-    ["▱", "Import audio files", () => { go("library"); toast("Your downloaded music is available in Library."); }],
+    ["▱", "Import audio files", () => toast("Audio-file import needs the iOS document-picker integration; it is not connected yet.", true)],
     ["♫", "Import Spotify playlist", () => toast("Spotify playlist import is not connected in this build.", true)]
   ];
   menu.innerHTML = "";
