@@ -121,7 +121,7 @@ final class ViewController: CAPBridgeViewController, UITabBarDelegate {
         guard let destination = destinations[item.tag] else { return }
         let escaped = destination.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "'", with: "\\'")
-        let script = "document.querySelector('[data-view=\\\"' + '\\(escaped)' + '\\\"]')?.click();"
+        let script = "document.querySelector('[data-view=\\\"\\(escaped)\\\"]')?.click();";
         bridge?.webView?.evaluateJavaScript(script)
     }
 }
