@@ -175,10 +175,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 fs.writeFileSync(appDelegatePath, appDelegateCode, "utf8");
 console.log("✔ AppDelegate, SceneDelegate and native tab bar configured");
 
-// Remove a separately generated SceneDelegate.swift if a previous setup created it.
-// The SceneDelegate class now lives in AppDelegate.swift, which is already in Sources.
+// Keep the SceneDelegate.swift source entry that Capacitor's Xcode project
+// already registers. The SceneDelegate type itself lives in AppDelegate.swift;
+// this placeholder prevents Xcode's Sources phase from referencing a missing file.
 const separateSceneDelegate = path.join(APP_DIR, "SceneDelegate.swift");
-if (fs.existsSync(separateSceneDelegate)) fs.unlinkSync(separateSceneDelegate);
+fs.writeFileSync(
+  separateSceneDelegate,
+  "// SceneDelegate is implemented in AppDelegate.swift.\\n",
+  "utf8"
+);
 
 // App icon and launch splash.
 const iconSrc = path.join(__dirname, "AppIcon-512@2x.png");
