@@ -1,6 +1,6 @@
 {
-  "appId": "com.ayoub.nghma",
-  "appName": "Nghma",
+  "appId": "local.vitrine.app",
+  "appName": "Vitrine",
   "webDir": "web",
   "backgroundColor": "#000000",
   "ios": {
