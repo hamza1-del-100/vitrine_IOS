@@ -218,7 +218,7 @@ input[type=range]:hover::-webkit-slider-thumb { opacity: 1; }
     border-top: 1px solid #262626;
   }
   .brand, .pl-head, #playlists, #netStatus { display: none !important; }
-  #sidebar nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  #sidebar nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
   #sidebar nav a {
     flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 10px;
     font-weight: 600; text-align: center; background: none !important;
@@ -413,3 +413,5 @@ html, body {
   .native-ios #player { bottom:calc(84px + var(--safe-bottom)); }
   .native-ios #player.expanded { bottom:0; }
 }
+
+@media(max-width:768px){ .menu.quick-add-menu { left:auto !important; right:18px !important; top:calc(var(--safe-top) + 54px) !important; bottom:auto !important; width:auto; } }
