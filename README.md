@@ -1,4 +1,4 @@
-# Nghma 🎵
+# vitrine
 
 Lecteur de musique **Desktop (Linux)** & **iPhone (iOS)** — streaming en ligne + téléchargement & écoute hors-ligne, sans publicité.
 
