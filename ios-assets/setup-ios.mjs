@@ -76,7 +76,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             try audioSession.setActive(true)
             application.beginReceivingRemoteControlEvents()
         } catch {
-            print("AVAudioSession setup error: \\(error)")
+            print("AVAudioSession setup error: \(error)")
         }
         return true
     }
@@ -138,7 +138,7 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         let index = item.tag
         guard destinations.indices.contains(index) else { return }
         let destination = destinations[index]
-        let script = "document.querySelector('[data-view=\\"\\(destination)\\"]')?.click();"
+        let script = "document.querySelector('[data-view=\"\(destination)\"]')?.click();"
         bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
     }
 }
