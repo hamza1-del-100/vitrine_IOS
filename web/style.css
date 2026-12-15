@@ -409,8 +409,8 @@ html, body {
   .home-actions { flex-direction:column; }
   .playlist-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .native-ios #sidebar { display:none !important; }
-  .native-ios #main { padding-bottom:calc(132px + 70px + var(--safe-bottom)); }
-  .native-ios #player { bottom:calc(84px + var(--safe-bottom)); }
+  .native-ios #main { padding-bottom:calc(228px + var(--safe-bottom)); }
+  .native-ios #player { bottom:calc(156px + var(--safe-bottom)); }
   .native-ios #player.expanded { bottom:0; }
 }
 
