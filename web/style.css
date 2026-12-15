@@ -415,3 +415,17 @@ html, body {
 }
 
 @media(max-width:768px){ .menu.quick-add-menu { left:auto !important; right:18px !important; top:calc(var(--safe-top) + 54px) !important; bottom:auto !important; width:auto; } }
+
+/* Native UIKit tab bar owns the bottom edge on iOS. Keep web content and the
+   mini-player clear of that system control; expanded player remains full-screen. */
+@supports (-webkit-touch-callout: none) {
+  .native-ios #main {
+    padding-bottom: calc(176px + var(--safe-bottom)) !important;
+  }
+  .native-ios #player {
+    bottom: calc(68px + var(--safe-bottom)) !important;
+  }
+  .native-ios #player.expanded {
+    bottom: 0 !important;
+  }
+}
