@@ -121,8 +121,10 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         NSLayoutConstraint.activate([
             systemTabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             systemTabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            systemTabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            systemTabBar.heightAnchor.constraint(equalToConstant: 49)
+            // Pin to the physical bottom so UIKit can account for the home-indicator
+            // safe area inside the tab bar instead of compressing its content.
+            systemTabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            systemTabBar.heightAnchor.constraint(equalToConstant: 88)
         ])
 
         systemTabBar.items?.enumerated().forEach { $0.element.tag = $0.offset }
@@ -138,8 +140,10 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         let index = item.tag
         guard destinations.indices.contains(index) else { return }
         let destination = destinations[index]
-        let script = "document.querySelector('[data-view=\"\(destination)\"]')?.click();"
-        bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
+        let script = "window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\\(destination)' }));"
+        bridge?.webView?.evaluateJavaScript(script, completionHandler: { _, error in
+            if let error = error { print("Vitrine navigation error: \\(error)") }
+        })
     }
 }
 
