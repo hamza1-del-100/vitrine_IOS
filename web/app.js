@@ -787,7 +787,6 @@ function next(auto = false) {
 
 function prev() {
   if (!S.queue.length) return;
-  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
   S.qi = S.qi > 0 ? S.qi - 1 : (S.repeat === "all" ? S.queue.length - 1 : 0);
   loadCurrent(true);
 }
@@ -831,8 +830,27 @@ function updateNowPlaying() {
       });
     } catch { /* non supporté */ }
   }
+  syncNativeNowPlaying();
   updateStates();
   renderQueue();
+}
+
+function syncNativeNowPlaying() {
+  if (!IS_NATIVE) return;
+  const t = current();
+  const handler = window.webkit?.messageHandlers?.vitrineNowPlaying;
+  if (!handler) return;
+  try {
+    handler.postMessage({
+      title: t?.title || "Vitrine",
+      artist: t?.artist || "",
+      album: "Vitrine",
+      artwork: t ? new URL(thumb(t), location.href).href : "",
+      duration: Number(audio.duration || t?.duration || 0),
+      elapsed: Number(audio.currentTime || 0),
+      isPlaying: Boolean(t && !audio.paused)
+    });
+  } catch (error) { console.debug("Native Now Playing sync:", error); }
 }
 
 function saveSession() {
@@ -852,8 +870,8 @@ function restoreSession() {
 }
 
 /* ---- événements audio */
-audio.addEventListener("play", updatePlayBtn);
-audio.addEventListener("pause", updatePlayBtn);
+audio.addEventListener("play", () => { updatePlayBtn(); syncNativeNowPlaying(); });
+audio.addEventListener("pause", () => { updatePlayBtn(); syncNativeNowPlaying(); });
 audio.addEventListener("playing", () => { $("#npStatus").textContent = ""; S.errors = 0; });
 audio.addEventListener("waiting", () => { $("#npStatus").textContent = "Chargement…"; });
 audio.addEventListener("ended", () => next(true));
@@ -872,6 +890,7 @@ audio.addEventListener("error", () => {
   else { S.errors = 0; audio.pause(); }
 });
 audio.addEventListener("timeupdate", () => {
+  syncNativeNowPlaying();
   if (seeking) return;
   const d = audio.duration || current()?.duration || 0;
   $("#curTime").textContent = fmt(audio.currentTime);
@@ -911,6 +930,15 @@ $("#muteBtn").addEventListener("click", () => {
   audio.muted = !audio.muted;
   $("#muteBtn").textContent = audio.muted ? "🔇" : "🔊";
   vol.style.setProperty("--p", (audio.muted ? 0 : vol.value) + "%");
+});
+
+window.addEventListener("vitrine:remote-next", () => next(false));
+window.addEventListener("vitrine:remote-previous", prev);
+window.addEventListener("vitrine:remote-play", () => { if (audio.paused) togglePlay(); });
+window.addEventListener("vitrine:remote-pause", () => { if (!audio.paused) audio.pause(); });
+window.addEventListener("vitrine:remote-seek", (event) => {
+  const position = Number(event.detail);
+  if (Number.isFinite(position) && position >= 0) audio.currentTime = position;
 });
 
 $("#playBtn").addEventListener("click", togglePlay);
