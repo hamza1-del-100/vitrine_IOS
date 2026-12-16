@@ -100,6 +100,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelegate, WKScriptMessageHandler {
     private let systemTabBar = UITabBar()
     private let destinations = ["home", "search", "playlists", "settings"]
+    private var currentArtworkURL: String?
+    private var cachedArtwork: MPMediaItemArtwork?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -204,16 +206,22 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
         ]
+        if let artwork = cachedArtwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
 
         if let artworkURL = payload["artwork"] as? String,
+           artworkURL != currentArtworkURL,
            let url = URL(string: artworkURL), url.scheme == "https" || url.scheme == "http" {
-            URLSession.shared.dataTask(with: url) { data, _, _ in
+            currentArtworkURL = artworkURL
+            cachedArtwork = nil
+            URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
                 guard let data = data, let image = UIImage(data: data) else { return }
                 let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
                 DispatchQueue.main.async {
-                    info[MPMediaItemPropertyArtwork] = artwork
-                    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+                    self?.cachedArtwork = artwork
+                    var updatedInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+                    updatedInfo[MPMediaItemPropertyArtwork] = artwork
+                    MPNowPlayingInfoCenter.default().nowPlayingInfo = updatedInfo
                 }
             }.resume()
         }
