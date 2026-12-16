@@ -1162,13 +1162,16 @@ document.getElementById("sidebar").addEventListener("click", (e) => {
   if (a) go(a.dataset.view);
 });
 
-// Native UIKit tab bar sends an explicit navigation event. Do not depend on
-// synthetic clicks against links inside the hidden desktop sidebar.
+// Native UIKit tab bar calls this explicit entry point through WKWebView.
+// Keep the event listener as a compatibility path for other native integrations.
+window.vitrineNavigate = (destination) => {
+  const target = String(destination || "");
+  if (!["home", "search", "playlists", "settings"].includes(target)) return false;
+  go(target);
+  return true;
+};
 window.addEventListener("vitrine:navigate", (event) => {
-  const destination = String(event.detail || "");
-  if (["home", "search", "playlists", "settings"].includes(destination)) {
-    go(destination);
-  }
+  window.vitrineNavigate(event.detail);
 });
 
 function render() {
