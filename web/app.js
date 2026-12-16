@@ -1102,6 +1102,15 @@ document.getElementById("sidebar").addEventListener("click", (e) => {
   if (a) go(a.dataset.view);
 });
 
+// Native UIKit tab bar sends an explicit navigation event. Do not depend on
+// synthetic clicks against links inside the hidden desktop sidebar.
+window.addEventListener("vitrine:navigate", (event) => {
+  const destination = String(event.detail || "");
+  if (["home", "search", "playlists", "settings"].includes(destination)) {
+    go(destination);
+  }
+});
+
 function render() {
   S.lists = {};
   document.documentElement.classList.toggle("light-theme", localStorage.getItem("vitrine_theme") === "white");
