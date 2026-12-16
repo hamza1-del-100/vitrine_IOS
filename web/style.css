@@ -409,13 +409,4 @@ html, body {
 /* Native UIKit tab bar owns the bottom edge on iOS. Keep web content and the
    mini-player clear of that system control; expanded player remains full-screen. */
 @supports (-webkit-touch-callout: none) {
-  .native-ios #main {
-    padding-bottom: calc(210px + var(--safe-bottom)) !important;
-  }
-  .native-ios #player {
-    bottom: calc(88px + var(--safe-bottom)) !important;
-  }
-  .native-ios #player.expanded {
-    bottom: 0 !important;
-  }
 }
