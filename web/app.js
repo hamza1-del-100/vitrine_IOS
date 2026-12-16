@@ -13,7 +13,7 @@ if (IS_NATIVE) document.documentElement.classList.add("native-ios");
 
 /* ============================================================ Moteur iOS autonome (Capacitor) */
 const IOSBackend = (() => {
-  const DIR = "LIBRARY_NO_CLOUD";
+  const DIR = "LIBRARY";
   const DB_PATH = "library.json";
   const ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
   const UA_WEB = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
@@ -1410,7 +1410,7 @@ function renderHome() {
       <div class="home-secondary-link" id="homeSearchLink">Explore music <span>→</span></div>
     `}`;
   $("#homeQuickAdd").onclick = openQuickAdd;
-  const add = $("#homeImport"); if (add) add.onclick = openQuickAdd;
+  const add = $("#homeImport"); if (add) add.onclick = chooseAudioFiles;
   const lib = $("#homeLibrary"); if (lib) lib.onclick = () => go("library");
   const explore = $("#homeSearchLink"); if (explore) explore.onclick = () => go("search");
 }
