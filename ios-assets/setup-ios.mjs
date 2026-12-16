@@ -99,9 +99,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 // The actual iOS 26 UIKit tab bar is used without a custom capsule, custom blur,
 // manual background, or forced corner radius. UIKit owns its native Liquid Glass.
-final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelegate, WKScriptMessageHandler {
-    private let systemTabBar = UITabBar()
-    private let destinations = ["home", "search", "playlists", "settings"]
+final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var currentArtworkURL: String?
     private var cachedArtwork: MPMediaItemArtwork?
 
@@ -109,36 +107,6 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         super.viewDidLoad()
         configureNowPlaying()
 
-        systemTabBar.translatesAutoresizingMaskIntoConstraints = false
-        systemTabBar.delegate = self
-        systemTabBar.isTranslucent = true
-        systemTabBar.tintColor = UIColor(red: 0.65, green: 0.53, blue: 0.98, alpha: 1)
-        systemTabBar.unselectedItemTintColor = .white
-        systemTabBar.items = [
-            UITabBarItem(title: "Home", image: UIImage(systemName: "house"), selectedImage: UIImage(systemName: "house.fill")),
-            UITabBarItem(title: "Search", image: UIImage(systemName: "magnifyingglass"), selectedImage: UIImage(systemName: "magnifyingglass")),
-            UITabBarItem(title: "Playlists", image: UIImage(systemName: "music.note.list"), selectedImage: UIImage(systemName: "music.note.list")),
-            UITabBarItem(title: "Settings", image: UIImage(systemName: "slider.horizontal.3"), selectedImage: UIImage(systemName: "slider.horizontal.3"))
-        ]
-
-        // Leave the native appearance to UIKit. iOS 26 supplies its system glass treatment.
-        view.addSubview(systemTabBar)
-        NSLayoutConstraint.activate([
-            systemTabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            systemTabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            // Pin to the physical bottom so UIKit can account for the home-indicator
-            // safe area inside the tab bar instead of compressing its content.
-            systemTabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            systemTabBar.heightAnchor.constraint(equalToConstant: 88)
-        ])
-
-        systemTabBar.items?.enumerated().forEach { $0.element.tag = $0.offset }
-        systemTabBar.selectedItem = systemTabBar.items?.first
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        view.bringSubviewToFront(systemTabBar)
     }
 
     private func sendRemoteEvent(_ name: String, detail: String? = nil) {
@@ -231,38 +199,7 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         }
     }
 
-    private func findWebView(in candidate: UIView) -> WKWebView? {
-        if let webView = candidate as? WKWebView { return webView }
-        for child in candidate.subviews {
-            if let webView = findWebView(in: child) { return webView }
-        }
-        return nil
-    }
 
-    private func navigateWebContent(to destination: String) {
-        let script = """
-        if (typeof window.vitrineNavigate === 'function') {
-            window.vitrineNavigate('\(destination)');
-        } else {
-            window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\(destination)' }));
-        }
-        """
-        DispatchQueue.main.async {
-            guard let webView = self.bridge?.webView ?? self.findWebView(in: self.view) else {
-                print("Vitrine navigation error: WKWebView is not available")
-                return
-            }
-            webView.evaluateJavaScript(script) { _, error in
-                if let error = error { print("Vitrine navigation error: \(error)") }
-            }
-        }
-    }
-
-    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-        let index = item.tag
-        guard destinations.indices.contains(index) else { return }
-        navigateWebContent(to: destinations[index])
-    }
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
