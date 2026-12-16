@@ -936,6 +936,7 @@ window.addEventListener("vitrine:remote-next", () => next(false));
 window.addEventListener("vitrine:remote-previous", prev);
 window.addEventListener("vitrine:remote-play", () => { if (audio.paused) togglePlay(); });
 window.addEventListener("vitrine:remote-pause", () => { if (!audio.paused) audio.pause(); });
+window.addEventListener("vitrine:remote-toggle", togglePlay);
 window.addEventListener("vitrine:remote-seek", (event) => {
   const position = Number(event.detail);
   if (Number.isFinite(position) && position >= 0) audio.currentTime = position;
