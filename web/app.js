@@ -1,4 +1,4 @@
-/* Nghma - lecteur de musique Desktop (Linux) & iOS (Capacitor), en ligne + hors-ligne */
+/* Vitrine music player — Capacitor iOS and desktop frontend */
 "use strict";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -9,10 +9,11 @@ const view = $("#view");
 const IS_NATIVE = Boolean(
   window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()
 );
+if (IS_NATIVE) document.documentElement.classList.add("native-ios");
 
 /* ============================================================ Moteur iOS autonome (Capacitor) */
 const IOSBackend = (() => {
-  const DIR = "LIBRARY_NO_CLOUD";
+  const DIR = "LIBRARY";
   const DB_PATH = "library.json";
   const ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
   const UA_WEB = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
@@ -86,6 +87,36 @@ const IOSBackend = (() => {
       const { uri } = await capFS().getUri({ path, directory: DIR });
       return uri;
     } catch { return null; }
+  }
+
+  async function importAudioFile(file) {
+    if (!file || !file.type.startsWith("audio/")) throw new Error("Choisissez un fichier audio.");
+    const dataURL = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Impossible de lire ce fichier."));
+      reader.readAsDataURL(file);
+    });
+    const base64 = dataURL.split(",")[1];
+    if (!base64) throw new Error("Fichier audio illisible.");
+    const extension = (file.name.split(".").pop() || "audio").toLowerCase().replace(/[^a-z0-9]/g, "") || "audio";
+    const id = ("local_" + Date.now().toString(36)).slice(0, 20);
+    const filename = id + "." + extension;
+    await capFS().writeFile({ path: "tracks/" + filename, data: base64, directory: DIR, recursive: true });
+    const db = await loadDB();
+    db.tracks[id] = {
+      id,
+      title: file.name.replace(/\\.[^.]+$/, "") || "Imported audio",
+      artist: "Local file",
+      duration: 0,
+      thumb: null,
+      file: filename,
+      added: Math.floor(Date.now() / 1000),
+      size: file.size || 0,
+      imported: true
+    };
+    await saveDB(db);
+    return db.tracks[id];
   }
 
   async function isOnline() {
@@ -337,7 +368,7 @@ const IOSBackend = (() => {
       const db = await loadDB();
       const tracks = [];
       for (const [vid, t] of Object.entries(db.tracks)) {
-        const aUri = await fileUriIfExists(`tracks/${vid}.m4a`);
+        const aUri = await fileUriIfExists(t.file ? `tracks/${t.file}` : `tracks/${vid}.m4a`);
         if (!aUri) continue;
         const copy = { ...t, local: true, audio_local: toSrc(aUri) };
         const tUri = await fileUriIfExists(`tracks/${vid}.jpg`);
@@ -345,7 +376,7 @@ const IOSBackend = (() => {
         tracks.push(copy);
       }
       tracks.sort((a, b) => (b.added || 0) - (a.added || 0));
-      return { tracks, playlists: db.playlists, recent: (db.recent || []).slice(0, 30), path: "Stockage interne iPhone (Nghma)" };
+      return { tracks, playlists: db.playlists, recent: (db.recent || []).slice(0, 30), path: "Stockage interne iPhone (Vitrine)" };
     }
     if (method === "GET" && p === "/api/downloads") {
       return { ...downloads };
@@ -404,10 +435,11 @@ const IOSBackend = (() => {
     if (method === "DELETE" && m) {
       const vid = m[1];
       const db = await loadDB();
+      const storedTrack = db.tracks[vid];
       delete db.tracks[vid];
       await saveDB(db);
       delete downloads[vid];
-      try { await capFS().deleteFile({ path: `tracks/${vid}.m4a`, directory: DIR }); } catch { /* */ }
+      try { await capFS().deleteFile({ path: `tracks/${storedTrack?.file || (vid + ".m4a")}`, directory: DIR }); } catch { /* */ }
       try { await capFS().deleteFile({ path: `tracks/${vid}.jpg`, directory: DIR }); } catch { /* */ }
       return { ok: true };
     }
@@ -423,7 +455,7 @@ const IOSBackend = (() => {
     throw new Error("Route introuvable");
   }
 
-  return { handleAPI, resolveStream, invalidateStream };
+  return { handleAPI, resolveStream, invalidateStream, importAudioFile };
 })();
 
 /* ============================================================ État & utilitaires */
@@ -755,7 +787,6 @@ function next(auto = false) {
 
 function prev() {
   if (!S.queue.length) return;
-  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
   S.qi = S.qi > 0 ? S.qi - 1 : (S.repeat === "all" ? S.queue.length - 1 : 0);
   loadCurrent(true);
 }
@@ -790,17 +821,36 @@ function updateNowPlaying() {
   $("#npTitle").textContent = t ? t.title : "Aucun titre";
   $("#npArtist").textContent = t ? t.artist : "";
   $("#npThumb").src = thumb(t);
-  document.title = t ? `${t.title} • ${t.artist}` : "Nghma";
+  document.title = t ? `${t.title} • ${t.artist}` : "Vitrine";
   if (t && "mediaSession" in navigator) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.artist, album: "Nghma",
+        title: t.title, artist: t.artist, album: "Vitrine",
         artwork: [{ src: new URL(thumb(t), location.href).href, sizes: "512x512" }],
       });
     } catch { /* non supporté */ }
   }
+  syncNativeNowPlaying();
   updateStates();
   renderQueue();
+}
+
+function syncNativeNowPlaying() {
+  if (!IS_NATIVE) return;
+  const t = current();
+  const handler = window.webkit?.messageHandlers?.vitrineNowPlaying;
+  if (!handler) return;
+  try {
+    handler.postMessage({
+      title: t?.title || "Vitrine",
+      artist: t?.artist || "",
+      album: "Vitrine",
+      artwork: t ? new URL(thumb(t), location.href).href : "",
+      duration: Number(audio.duration || t?.duration || 0),
+      elapsed: Number(audio.currentTime || 0),
+      isPlaying: Boolean(t && !audio.paused)
+    });
+  } catch (error) { console.debug("Native Now Playing sync:", error); }
 }
 
 function saveSession() {
@@ -820,8 +870,8 @@ function restoreSession() {
 }
 
 /* ---- événements audio */
-audio.addEventListener("play", updatePlayBtn);
-audio.addEventListener("pause", updatePlayBtn);
+audio.addEventListener("play", () => { updatePlayBtn(); syncNativeNowPlaying(); });
+audio.addEventListener("pause", () => { updatePlayBtn(); syncNativeNowPlaying(); });
 audio.addEventListener("playing", () => { $("#npStatus").textContent = ""; S.errors = 0; });
 audio.addEventListener("waiting", () => { $("#npStatus").textContent = "Chargement…"; });
 audio.addEventListener("ended", () => next(true));
@@ -840,6 +890,7 @@ audio.addEventListener("error", () => {
   else { S.errors = 0; audio.pause(); }
 });
 audio.addEventListener("timeupdate", () => {
+  syncNativeNowPlaying();
   if (seeking) return;
   const d = audio.duration || current()?.duration || 0;
   $("#curTime").textContent = fmt(audio.currentTime);
@@ -879,6 +930,16 @@ $("#muteBtn").addEventListener("click", () => {
   audio.muted = !audio.muted;
   $("#muteBtn").textContent = audio.muted ? "🔇" : "🔊";
   vol.style.setProperty("--p", (audio.muted ? 0 : vol.value) + "%");
+});
+
+window.addEventListener("vitrine:remote-next", () => next(false));
+window.addEventListener("vitrine:remote-previous", prev);
+window.addEventListener("vitrine:remote-play", () => { if (audio.paused) togglePlay(); });
+window.addEventListener("vitrine:remote-pause", () => { if (!audio.paused) audio.pause(); });
+window.addEventListener("vitrine:remote-toggle", togglePlay);
+window.addEventListener("vitrine:remote-seek", (event) => {
+  const position = Number(event.detail);
+  if (Number.isFinite(position) && position >= 0) audio.currentTime = position;
 });
 
 $("#playBtn").addEventListener("click", togglePlay);
@@ -1008,6 +1069,7 @@ view.addEventListener("contextmenu", (e) => {
 const menu = $("#menu");
 function openMenu(e, t, ctx = {}) {
   e.stopPropagation();
+  menu.classList.remove("quick-add-menu");
   const items = [
     ["Lire ensuite", () => addToQueue(t, true)],
     ["Ajouter à la file d'attente", () => addToQueue(t, false)],
@@ -1090,7 +1152,8 @@ const GENRES = [
 function go(v) {
   S.view = v;
   $("#player").classList.remove("expanded");
-  $$("#sidebar [data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
+  const tab = v.startsWith("playlist:") ? "playlists" : v === "library" ? "settings" : v;
+  $("#sidebar [data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === tab));
   render();
   $("#main").scrollTop = 0;
 }
@@ -1099,13 +1162,27 @@ document.getElementById("sidebar").addEventListener("click", (e) => {
   if (a) go(a.dataset.view);
 });
 
+// Native UIKit tab bar calls this explicit entry point through WKWebView.
+// Keep the event listener as a compatibility path for other native integrations.
+window.vitrineNavigate = (destination) => {
+  const target = String(destination || "");
+  if (!["home", "search", "playlists", "settings"].includes(target)) return false;
+  go(target);
+  return true;
+};
+window.addEventListener("vitrine:navigate", (event) => {
+  window.vitrineNavigate(event.detail);
+});
+
 function render() {
   S.lists = {};
+  document.documentElement.classList.toggle("light-theme", localStorage.getItem("vitrine_theme") === "white");
   const v = S.view;
   if (v === "home") return renderHome();
   if (v === "search") return renderSearch();
   if (v === "library") return renderLibrary();
   if (v === "playlists") return renderPlaylistsPage();
+  if (v === "settings") return renderSettings();
   if (v.startsWith("playlist:")) return renderPlaylist(v.slice(9));
 }
 
@@ -1255,6 +1332,159 @@ function renderPlaylist(pid) {
     await api(`/api/playlists/${pid}`, { method: "DELETE" });
     await loadLibrary(); go(isMobile() ? "playlists" : "home");
   };
+}
+
+
+/* ------------------------------------------------------------ Vitrine redesigned screens */
+function chooseAudioFiles() {
+  if (!IS_NATIVE) {
+    toast("Audio import is available in the iOS app.", true);
+    return;
+  }
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "audio/*";
+  picker.multiple = true;
+  picker.style.display = "none";
+  document.body.appendChild(picker);
+  picker.addEventListener("change", async () => {
+    const files = [...(picker.files || [])];
+    picker.remove();
+    if (!files.length) return;
+    let imported = 0;
+    for (const file of files) {
+      try { await IOSBackend.importAudioFile(file); imported++; }
+      catch (error) { toast(error.message || "Import failed", true); }
+    }
+    await loadLibrary();
+    render();
+    if (imported) toast(imported + (imported === 1 ? " track imported" : " tracks imported"));
+  }, { once: true });
+  picker.click();
+}
+
+function openQuickAdd() {
+  const items = [
+    ["▱", "Import audio files", chooseAudioFiles],
+    ["♫", "Import Spotify playlist", () => toast("Spotify playlist import is not available yet.", true)]
+  ];
+  menu.innerHTML = "";
+  items.forEach(([icon, label, action]) => {
+    const b = document.createElement("button");
+    b.className = "quick-menu-item";
+    b.innerHTML = '<span class="quick-menu-icon">' + icon + '</span><span>' + label + '</span>';
+    b.onclick = () => { closeMenu(); action(); };
+    menu.appendChild(b);
+  });
+  menu.classList.add("quick-add-menu");
+  menu.classList.remove("hidden");
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(12, innerWidth - r.width - 18) + "px";
+  menu.style.top = "calc(var(--safe-top) + 54px)";
+}
+
+function renderHome() {
+  const tracks = S.lib.tracks || [];
+  const recent = (S.lib.recent || []).slice(0, 8);
+  const count = tracks.length;
+  view.innerHTML = `
+    <header class="screen-top home-top">
+      <div class="vitrine-wordmark"><span class="brand-eq">▮▮▮</span><span>VITRINE</span></div>
+      <button class="top-add" id="homeQuickAdd" aria-label="Quick add">＋</button>
+    </header>
+    <div class="eyebrow">YOUR MUSIC.</div>
+    <h1 class="editorial-title">Made for<br>moments.</h1>
+    <p class="screen-subtitle">${count} ${count === 1 ? "track" : "tracks"} in your collection</p>
+    ${count ? `
+      <div class="home-actions">
+        <button class="primary-cta" id="homeImport">＋ Add music</button>
+        <button class="secondary-cta" id="homeLibrary">Your library <span>→</span></button>
+      </div>
+      ${recent.length ? '<h2 class="section-heading">Recently played</h2>' + cards(recent) : ""}
+      <h2 class="section-heading">Your downloads</h2>
+      ${trackList(tracks)}
+    ` : `
+      <section class="empty-feature-card">
+        <div class="empty-glyph">♫</div>
+        <h2>Your library starts here</h2>
+        <p>Build your own music collection and keep your favourite tracks close.</p>
+        <button class="primary-cta" id="homeImport">＋ Import music</button>
+      </section>
+      <div class="home-secondary-link" id="homeSearchLink">Explore music <span>→</span></div>
+    `}`;
+  $("#homeQuickAdd").onclick = openQuickAdd;
+  const add = $("#homeImport"); if (add) add.onclick = chooseAudioFiles;
+  const lib = $("#homeLibrary"); if (lib) lib.onclick = () => go("library");
+  const explore = $("#homeSearchLink"); if (explore) explore.onclick = () => go("search");
+}
+
+function renderSearch() {
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Search</div></header>
+    <div class="eyebrow">DISCOVER SOMETHING NEW</div>
+    <h1 class="editorial-title compact-title">Find your<br>sound.</h1>
+    <p class="screen-subtitle">Search your library and available music.</p>
+    <div class="searchbox vitrine-search"><span>⌕</span>
+      <input id="q" type="search" enterkeyhint="search" placeholder="Songs, artists, albums" value="${esc(S.search.q)}" ${S.online ? "" : "disabled"}></div>
+    <div id="results"></div>
+    <section class="search-prompt" id="searchLibraryPrompt">
+      <div class="prompt-icon">♫</div><div><strong>Your library, always close.</strong><p>Browse music you've saved for offline listening.</p></div>
+      <button id="searchGoLibrary" aria-label="Open library">→</button>
+    </section>`;
+  const q = $("#q");
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { S.search.q = q.value.trim(); q.blur(); doSearch(); }
+  });
+  $("#searchGoLibrary").onclick = () => go("library");
+  renderResults();
+}
+
+function renderPlaylistsPage() {
+  const pls = Object.entries(S.lib.playlists || {}).filter(([id]) => id !== "liked");
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Playlists</div>
+      <button class="top-add" id="playlistQuickAdd" aria-label="Create playlist">＋</button></header>
+    <div class="eyebrow">YOUR MUSIC</div>
+    <h1 class="editorial-title compact-title">Playlists</h1>
+    <p class="screen-subtitle">${pls.length} personal ${pls.length === 1 ? "playlist" : "playlists"}</p>
+    <button class="primary-cta full-cta" id="mobNewPl">＋ New Playlist</button>
+    ${pls.length ? `<div class="playlist-grid">${pls.map(([id,p]) => `
+      <button class="playlist-card" data-pl="${esc(id)}"><span class="playlist-art">♫</span>
+      <strong>${esc(p.name)}</strong><small>${p.tracks.length} tracks</small></button>`).join("")}</div>`
+      : `<section class="empty-feature-card playlist-empty"><div class="empty-glyph">♫</div>
+        <h2>Music, your way.</h2><p>Create playlists for every mood, moment, and memory. Add songs from your library or Search.</p></section>`}`;
+  $("#mobNewPl").onclick = () => createPlaylist();
+  $("#playlistQuickAdd").onclick = () => createPlaylist();
+  $("[data-pl]", view).forEach(el => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+}
+
+function renderSettings() {
+  const tracks = S.lib.tracks || [];
+  const size = tracks.reduce((n,t) => n + (t.size || 0), 0);
+  const theme = localStorage.getItem("vitrine_theme") || "black";
+  view.innerHTML = `
+    <header class="screen-top"><div class="screen-nav-title">Settings</div></header>
+    <div class="settings-brand"><span class="brand-eq">▮▮▮</span><span>Your music. Your space.</span></div>
+    <h1 class="editorial-title compact-title">Make it<br>yours.</h1>
+    <p class="screen-subtitle">Your Vitrine preferences</p>
+    <div class="settings-section-label">LIBRARY</div>
+    <button class="settings-card settings-row" id="settingsLibrary"><span class="settings-icon">♫</span>
+      <span class="settings-copy"><strong>Music storage</strong><small>${tracks.length} tracks · ${size < 1048576 ? (size/1024).toFixed(0)+" KB" : (size/1048576).toFixed(1)+" MB"}</small></span><span class="settings-chevron">›</span></button>
+    <div class="settings-section-label">APPEARANCE</div>
+    <section class="settings-card appearance-card"><div><strong>Theme</strong><small>Choose how Vitrine looks.</small></div>
+      <div class="theme-switch"><button data-theme="black" class="${theme === "black" ? "selected" : ""}">Black</button><button data-theme="white" class="${theme === "white" ? "selected" : ""}">White</button></div></section>
+    <div class="settings-section-label">PLAYBACK</div>
+    <section class="settings-card playback-card"><span class="settings-icon">♫</span><span class="settings-copy"><strong>Now playing</strong><small>${current() ? esc(current().title) + " · " + esc(current().artist) : "Nothing playing"}</small></span></section>
+    <div class="settings-section-label">YOUR COLLECTION</div>
+    <button class="settings-card settings-row" id="settingsLiked"><span class="settings-icon">♡</span><span class="settings-copy"><strong>Liked tracks</strong><small>${liked().length} saved tracks</small></span><span class="settings-chevron">›</span></button>`;
+  $("#settingsLibrary").onclick = () => go("library");
+  $("#settingsLiked").onclick = () => go("playlist:liked");
+  $("[data-theme]", view).forEach(btn => btn.onclick = () => {
+    localStorage.setItem("vitrine_theme", btn.dataset.theme);
+    document.documentElement.classList.toggle("light-theme", btn.dataset.theme === "white");
+    renderSettings();
+  });
+  document.documentElement.classList.toggle("light-theme", theme === "white");
 }
 
 /* ------------------------------------------------------------ démarrage */

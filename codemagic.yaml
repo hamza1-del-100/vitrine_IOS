@@ -1,6 +1,6 @@
 workflows:
   ios-unsigned-ipa:
-    name: Nghma iOS (Unsigned IPA)
+    name: Vitrine iOS (Unsigned IPA)
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -32,7 +32,7 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             clean build
 
-      - name: Package Nghma.ipa
+      - name: Package Vitrine.ipa
         script: |
           APP_PATH="build/derived/Build/Products/Release-iphoneos/App.app"
           if [ ! -d "$APP_PATH" ]; then
@@ -43,7 +43,7 @@ workflows:
           mkdir -p build/Payload build/ipa
           cp -R "$APP_PATH" build/Payload/App.app
           cd build
-          zip -qry ipa/Nghma.ipa Payload
+          zip -qry ipa/Vitrine.ipa Payload
 
     artifacts:
       - build/ipa/*.ipa

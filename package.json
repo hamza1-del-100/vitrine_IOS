@@ -1,7 +1,7 @@
 {
-  "name": "nghma",
+  "name": "vitrine",
   "version": "1.1.0",
-  "description": "Nghma - Lecteur de musique Desktop (Linux) & iPhone (iOS) en ligne et hors-ligne",
+  "description": "Vitrine - lecteur de musique pour iPhone et desktop",
   "private": true,
   "scripts": {
     "sync:ios": "cap sync ios"
