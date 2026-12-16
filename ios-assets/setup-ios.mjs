@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Configure le projet iOS Capacitor de Vitrine.
- * Native audio session, app icon/splash, and the UIKit system tab bar.
+ * Native audio session, Now Playing controls, app icon and splash.
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
@@ -106,7 +106,6 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
     override func viewDidLoad() {
         super.viewDidLoad()
         configureNowPlaying()
-
     }
 
     private func sendRemoteEvent(_ name: String, detail: String? = nil) {
@@ -199,7 +198,6 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
         }
     }
 
-
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -232,7 +230,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 `;
 fs.writeFileSync(appDelegatePath, appDelegateCode, "utf8");
-console.log("✔ AppDelegate, SceneDelegate and native tab bar configured");
+console.log("✔ AppDelegate, SceneDelegate and Now Playing bridge configured");
 
 // Keep the SceneDelegate.swift source entry that Capacitor's Xcode project
 // already registers. The SceneDelegate type itself lives in AppDelegate.swift;
