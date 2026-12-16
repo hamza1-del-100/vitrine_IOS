@@ -231,14 +231,37 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         }
     }
 
+    private func findWebView(in candidate: UIView) -> WKWebView? {
+        if let webView = candidate as? WKWebView { return webView }
+        for child in candidate.subviews {
+            if let webView = findWebView(in: child) { return webView }
+        }
+        return nil
+    }
+
+    private func navigateWebContent(to destination: String) {
+        let script = """
+        if (typeof window.vitrineNavigate === 'function') {
+            window.vitrineNavigate('\(destination)');
+        } else {
+            window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\(destination)' }));
+        }
+        """
+        DispatchQueue.main.async {
+            guard let webView = self.bridge?.webView ?? self.findWebView(in: self.view) else {
+                print("Vitrine navigation error: WKWebView is not available")
+                return
+            }
+            webView.evaluateJavaScript(script) { _, error in
+                if let error = error { print("Vitrine navigation error: \(error)") }
+            }
+        }
+    }
+
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
         let index = item.tag
         guard destinations.indices.contains(index) else { return }
-        let destination = destinations[index]
-        let script = "window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\(destination)' }));"
-        bridge?.webView?.evaluateJavaScript(script, completionHandler: { _, error in
-            if let error = error { print("Vitrine navigation error: \(error)") }
-        })
+        navigateWebContent(to: destinations[index])
     }
 }
 
