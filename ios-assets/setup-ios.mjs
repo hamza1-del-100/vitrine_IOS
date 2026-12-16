@@ -61,6 +61,8 @@ const appDelegatePath = path.join(APP_DIR, "AppDelegate.swift");
 const appDelegateCode = String.raw`import UIKit
 import AVFoundation
 import Capacitor
+import MediaPlayer
+import WebKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
