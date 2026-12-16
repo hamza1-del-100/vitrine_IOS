@@ -420,10 +420,10 @@ html, body {
    mini-player clear of that system control; expanded player remains full-screen. */
 @supports (-webkit-touch-callout: none) {
   .native-ios #main {
-    padding-bottom: calc(176px + var(--safe-bottom)) !important;
+    padding-bottom: calc(210px + var(--safe-bottom)) !important;
   }
   .native-ios #player {
-    bottom: calc(68px + var(--safe-bottom)) !important;
+    bottom: calc(88px + var(--safe-bottom)) !important;
   }
   .native-ios #player.expanded {
     bottom: 0 !important;
