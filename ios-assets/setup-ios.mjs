@@ -97,12 +97,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 // The actual iOS 26 UIKit tab bar is used without a custom capsule, custom blur,
 // manual background, or forced corner radius. UIKit owns its native Liquid Glass.
-final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelegate {
+final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelegate, WKScriptMessageHandler {
     private let systemTabBar = UITabBar()
     private let destinations = ["home", "search", "playlists", "settings"]
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        configureNowPlaying()
 
         systemTabBar.translatesAutoresizingMaskIntoConstraints = false
         systemTabBar.delegate = self
@@ -134,6 +135,88 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         view.bringSubviewToFront(systemTabBar)
+    }
+
+    private func sendRemoteEvent(_ name: String, detail: String? = nil) {
+        let script: String
+        if let detail = detail {
+            script = "window.dispatchEvent(new CustomEvent('\\(name)', { detail: \\(detail) }));"
+        } else {
+            script = "window.dispatchEvent(new Event('\\(name)'));"
+        }
+        DispatchQueue.main.async {
+            self.bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
+        }
+    }
+
+    private func configureNowPlaying() {
+        bridge?.webView?.configuration.userContentController.add(self, name: "vitrineNowPlaying")
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.isEnabled = true
+        center.pauseCommand.isEnabled = true
+        center.togglePlayPauseCommand.isEnabled = true
+        center.nextTrackCommand.isEnabled = true
+        center.previousTrackCommand.isEnabled = true
+        center.changePlaybackPositionCommand.isEnabled = true
+
+        center.playCommand.addTarget { [weak self] _ in
+            self?.sendRemoteEvent("vitrine:remote-play")
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            self?.sendRemoteEvent("vitrine:remote-pause")
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            self?.sendRemoteEvent("vitrine:remote-toggle")
+            return .success
+        }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            self?.sendRemoteEvent("vitrine:remote-next")
+            return .success
+        }
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            self?.sendRemoteEvent("vitrine:remote-previous")
+            return .success
+        }
+        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let positionEvent = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            self?.sendRemoteEvent("vitrine:remote-seek", detail: String(positionEvent.positionTime))
+            return .success
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "vitrineNowPlaying", let payload = message.body as? [String: Any] else { return }
+        let title = payload["title"] as? String ?? "Vitrine"
+        let artist = payload["artist"] as? String ?? ""
+        let album = payload["album"] as? String ?? "Vitrine"
+        let duration = payload["duration"] as? Double ?? 0
+        let elapsed = payload["elapsed"] as? Double ?? 0
+        let isPlaying = payload["isPlaying"] as? Bool ?? false
+
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: artist,
+            MPMediaItemPropertyAlbumTitle: album,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
+        ]
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+
+        if let artworkURL = payload["artwork"] as? String,
+           let url = URL(string: artworkURL), url.scheme == "https" || url.scheme == "http" {
+            URLSession.shared.dataTask(with: url) { data, _, _ in
+                guard let data = data, let image = UIImage(data: data) else { return }
+                let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                DispatchQueue.main.async {
+                    info[MPMediaItemPropertyArtwork] = artwork
+                    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+                }
+            }.resume()
+        }
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
