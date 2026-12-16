@@ -144,9 +144,9 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
     private func sendRemoteEvent(_ name: String, detail: String? = nil) {
         let script: String
         if let detail = detail {
-            script = "window.dispatchEvent(new CustomEvent('\\(name)', { detail: \\(detail) }));"
+            script = "window.dispatchEvent(new CustomEvent('\(name)', { detail: \(detail) }));"
         } else {
-            script = "window.dispatchEvent(new Event('\\(name)'));"
+            script = "window.dispatchEvent(new Event('\(name)'));"
         }
         DispatchQueue.main.async {
             self.bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
@@ -235,9 +235,9 @@ final class VitrineBridgeViewController: CAPBridgeViewController, UITabBarDelega
         let index = item.tag
         guard destinations.indices.contains(index) else { return }
         let destination = destinations[index]
-        let script = "window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\\(destination)' }));"
+        let script = "window.dispatchEvent(new CustomEvent('vitrine:navigate', { detail: '\(destination)' }));"
         bridge?.webView?.evaluateJavaScript(script, completionHandler: { _, error in
-            if let error = error { print("Vitrine navigation error: \\(error)") }
+            if let error = error { print("Vitrine navigation error: \(error)") }
         })
     }
 }
