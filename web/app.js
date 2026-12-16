@@ -89,6 +89,36 @@ const IOSBackend = (() => {
     } catch { return null; }
   }
 
+  async function importAudioFile(file) {
+    if (!file || !file.type.startsWith("audio/")) throw new Error("Choisissez un fichier audio.");
+    const dataURL = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Impossible de lire ce fichier."));
+      reader.readAsDataURL(file);
+    });
+    const base64 = dataURL.split(",")[1];
+    if (!base64) throw new Error("Fichier audio illisible.");
+    const extension = (file.name.split(".").pop() || "audio").toLowerCase().replace(/[^a-z0-9]/g, "") || "audio";
+    const id = ("local_" + Date.now().toString(36)).slice(0, 20);
+    const filename = id + "." + extension;
+    await capFS().writeFile({ path: "tracks/" + filename, data: base64, directory: DIR, recursive: true });
+    const db = await loadDB();
+    db.tracks[id] = {
+      id,
+      title: file.name.replace(/\\.[^.]+$/, "") || "Imported audio",
+      artist: "Local file",
+      duration: 0,
+      thumb: null,
+      file: filename,
+      added: Math.floor(Date.now() / 1000),
+      size: file.size || 0,
+      imported: true
+    };
+    await saveDB(db);
+    return db.tracks[id];
+  }
+
   async function isOnline() {
     if (!navigator.onLine) return false;
     try {
@@ -338,7 +368,7 @@ const IOSBackend = (() => {
       const db = await loadDB();
       const tracks = [];
       for (const [vid, t] of Object.entries(db.tracks)) {
-        const aUri = await fileUriIfExists(`tracks/${vid}.m4a`);
+        const aUri = await fileUriIfExists(t.file ? `tracks/${t.file}` : `tracks/${vid}.m4a`);
         if (!aUri) continue;
         const copy = { ...t, local: true, audio_local: toSrc(aUri) };
         const tUri = await fileUriIfExists(`tracks/${vid}.jpg`);
@@ -405,10 +435,11 @@ const IOSBackend = (() => {
     if (method === "DELETE" && m) {
       const vid = m[1];
       const db = await loadDB();
+      const storedTrack = db.tracks[vid];
       delete db.tracks[vid];
       await saveDB(db);
       delete downloads[vid];
-      try { await capFS().deleteFile({ path: `tracks/${vid}.m4a`, directory: DIR }); } catch { /* */ }
+      try { await capFS().deleteFile({ path: `tracks/${storedTrack?.file || (vid + ".m4a")}`, directory: DIR }); } catch { /* */ }
       try { await capFS().deleteFile({ path: `tracks/${vid}.jpg`, directory: DIR }); } catch { /* */ }
       return { ok: true };
     }
@@ -424,7 +455,7 @@ const IOSBackend = (() => {
     throw new Error("Route introuvable");
   }
 
-  return { handleAPI, resolveStream, invalidateStream };
+  return { handleAPI, resolveStream, invalidateStream, importAudioFile };
 })();
 
 /* ============================================================ État & utilitaires */
@@ -1273,10 +1304,37 @@ function renderPlaylist(pid) {
 
 
 /* ------------------------------------------------------------ Vitrine redesigned screens */
+function chooseAudioFiles() {
+  if (!IS_NATIVE) {
+    toast("Audio import is available in the iOS app.", true);
+    return;
+  }
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "audio/*";
+  picker.multiple = true;
+  picker.style.display = "none";
+  document.body.appendChild(picker);
+  picker.addEventListener("change", async () => {
+    const files = [...(picker.files || [])];
+    picker.remove();
+    if (!files.length) return;
+    let imported = 0;
+    for (const file of files) {
+      try { await IOSBackend.importAudioFile(file); imported++; }
+      catch (error) { toast(error.message || "Import failed", true); }
+    }
+    await loadLibrary();
+    render();
+    if (imported) toast(imported + (imported === 1 ? " track imported" : " tracks imported"));
+  }, { once: true });
+  picker.click();
+}
+
 function openQuickAdd() {
   const items = [
-    ["▱", "Import audio files", () => toast("Audio-file import needs the iOS document-picker integration; it is not connected yet.", true)],
-    ["♫", "Import Spotify playlist", () => toast("Spotify playlist import is not connected in this build.", true)]
+    ["▱", "Import audio files", chooseAudioFiles],
+    ["♫", "Import Spotify playlist", () => toast("Spotify playlist import is not available yet.", true)]
   ];
   menu.innerHTML = "";
   items.forEach(([icon, label, action]) => {
