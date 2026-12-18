@@ -789,7 +789,7 @@ async function loadCurrent(autoplay, retryFresh = false) {
 
 function next(auto = false) {
   if (!S.queue.length) return;
-  if (auto && S.repeat === "one") { audio.currentTime = 0; audio.play(); return; }
+  if (auto && S.repeat === "one") { durationEndTrackId = null; audio.currentTime = 0; audio.play(); return; }
   let tries = S.queue.length;
   while (tries-- > 0) {
     if (S.qi < S.queue.length - 1) S.qi++;
