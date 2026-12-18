@@ -1152,14 +1152,23 @@ function go(v) {
   S.view = v;
   $("#player").classList.remove("expanded");
   const tab = v.startsWith("playlist:") ? "playlists" : v === "library" ? "settings" : v;
-  $("#sidebar [data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === tab));
+  $("#sidebar [data-view]").forEach((a) => {
+    const selected = a.dataset.view === tab;
+    a.classList.toggle("active", selected);
+    if (selected) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   render();
   $("#main").scrollTop = 0;
 }
-document.getElementById("sidebar").addEventListener("click", (e) => {
-  const a = e.target.closest("[data-view]");
-  if (a) go(a.dataset.view);
-});
+// Capture navigation taps at document level so nested icon/label taps work in WKWebView.
+document.addEventListener("click", (e) => {
+  const item = e.target instanceof Element ? e.target.closest("#sidebar [data-view]") : null;
+  if (!item) return;
+  e.preventDefault();
+  e.stopPropagation();
+  go(item.dataset.view);
+}, true);
 
 // Native UIKit tab bar calls this explicit entry point through WKWebView.
 // Keep the event listener as a compatibility path for other native integrations.
