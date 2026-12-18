@@ -826,9 +826,11 @@ function addToQueue(t, nextUp) {
 }
 
 function updatePlayBtn() {
-  const icon = audio.paused ? "▶" : "❚❚";
+  const playing = !audio.paused;
+  const icon = playing ? "❚❚" : "▶";
   $("#playBtn").textContent = icon;
   $("#miniPlayBtn").textContent = icon;
+  $("#player").classList.toggle("is-playing", playing);
 }
 
 function updateNowPlaying() {
@@ -1207,6 +1209,10 @@ function go(v) {
     else a.removeAttribute("aria-current");
   });
   render();
+  const animatedView = $("#view");
+  animatedView.classList.remove("vitrine-enter");
+  void animatedView.offsetWidth;
+  animatedView.classList.add("vitrine-enter");
   $("#main").scrollTop = 0;
   if (window.webkit?.messageHandlers?.vitrineNavigation) {
     window.webkit.messageHandlers.vitrineNavigation.postMessage(tab);
