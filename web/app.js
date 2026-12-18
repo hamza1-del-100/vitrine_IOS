@@ -1161,6 +1161,9 @@ const GENRES = [
 function go(v) {
   S.view = v;
   $("#player").classList.remove("expanded");
+  if (window.webkit?.messageHandlers?.vitrinePlayerPresentation) {
+    window.webkit.messageHandlers.vitrinePlayerPresentation.postMessage(false);
+  }
   const tab = v.startsWith("playlist:") ? "playlists" : v === "library" ? "settings" : v;
   $$("#sidebar [data-view]").forEach((a) => {
     const selected = a.dataset.view === tab;
