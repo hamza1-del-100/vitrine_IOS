@@ -598,7 +598,9 @@ function pollDownloads() {
       for (const [id, d] of Object.entries(S.downloads)) {
         const was = prev[id] && prev[id].status;
         if (d.status === "done" && was !== "done") finished = true;
-        if (d.status === "error" && was === "downloading") toast(`Échec : ${d.title}`, true);
+        if (d.status === "error" && was !== "error") {
+          toast(`Échec : ${d.title} — ${d.error || "cause inconnue"}`, true);
+        }
       }
       if (finished) {
         await loadLibrary();
@@ -615,7 +617,14 @@ function pollDownloads() {
 function dlButtonHTML(id) {
   if (S.byId[id]) return `<button class="icon-btn dl-done" data-act="dlmenu" title="Téléchargé">⬇</button>`;
   const d = S.downloads[id];
-  if (d && d.status === "downloading") return `<span class="prog">${Math.round(d.progress)}%</span>`;
+  if (d && d.status === "downloading") {
+    const progress = Number(d.progress);
+    const hasProgress = Number.isFinite(progress) && progress > 0;
+    return `<span class="prog" title="Téléchargement en cours">${hasProgress ? Math.round(progress) + "%" : "En cours…"} </span>`;
+  }
+  if (d && d.status === "error") {
+    return `<span class="prog dl-error" title="${esc(d.error || "Erreur inconnue")}">Échec</span>`;
+  }
   return `<button class="icon-btn" data-act="dl" title="Télécharger pour écouter hors-ligne">⤓</button>`;
 }
 
