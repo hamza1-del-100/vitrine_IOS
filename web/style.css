@@ -417,6 +417,6 @@ html, body {
 html.native-ios-tabbar #sidebar { display: none !important; }
 @media (max-width: 768px) {
   html.native-ios-tabbar #main { padding-bottom: calc(112px + var(--safe-bottom)); }
-  html.native-ios-tabbar #player { bottom: calc(8px + var(--safe-bottom)); }
+  html.native-ios-tabbar #player { bottom: calc(92px + var(--safe-bottom)); }
   html.native-ios-tabbar #player.expanded { bottom: 0; }
 }
