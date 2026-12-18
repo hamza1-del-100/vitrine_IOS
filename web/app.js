@@ -954,9 +954,19 @@ $("#npLike").addEventListener("click", (e) => { e.stopPropagation(); toggleLike(
 // Ouverture / réduction du lecteur plein écran sur iPhone
 $("#nowTap").addEventListener("click", (e) => {
   if (!isMobile() || e.target.closest("button")) return;
-  if (current()) $("#player").classList.add("expanded");
+  if (current()) {
+    $("#player").classList.add("expanded");
+    if (window.webkit?.messageHandlers?.vitrinePlayerPresentation) {
+      window.webkit.messageHandlers.vitrinePlayerPresentation.postMessage(true);
+    }
+  }
 });
-$("#collapsePlayer").addEventListener("click", () => $("#player").classList.remove("expanded"));
+$("#collapsePlayer").addEventListener("click", () => {
+  $("#player").classList.remove("expanded");
+  if (window.webkit?.messageHandlers?.vitrinePlayerPresentation) {
+    window.webkit.messageHandlers.vitrinePlayerPresentation.postMessage(false);
+  }
+});
 
 $("#queueBtn").addEventListener("click", () => {
   $("#queuePanel").classList.toggle("hidden");
@@ -1160,6 +1170,9 @@ function go(v) {
   });
   render();
   $("#main").scrollTop = 0;
+  if (window.webkit?.messageHandlers?.vitrineNavigation) {
+    window.webkit.messageHandlers.vitrineNavigation.postMessage(tab);
+  }
 }
 // Capture navigation taps at document level so nested icon/label taps work in WKWebView.
 document.addEventListener("click", (e) => {
@@ -1493,6 +1506,12 @@ function renderSettings() {
     renderSettings();
   });
   document.documentElement.classList.toggle("light-theme", theme === "white");
+}
+
+// Enable native-only layout when running inside the iOS app bridge.
+// Ordinary browsers and the desktop/web version keep the existing web tab bar.
+if (window.webkit?.messageHandlers?.vitrineNavigation) {
+  document.documentElement.classList.add("native-ios-tabbar");
 }
 
 /* ------------------------------------------------------------ démarrage */
