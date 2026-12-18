@@ -108,13 +108,44 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
         configureNowPlaying()
     }
 
-    func navigate(to destination: String) {
+    func navigate(to destination: String, attempt: Int = 0) {
         let allowed = ["home", "search", "playlists", "settings"]
-        guard allowed.contains(destination) else { return }
-        let script = "window.vitrineNavigate && window.vitrineNavigate('\\(destination)');"
+        guard allowed.contains(destination), attempt < 20 else { return }
+
         DispatchQueue.main.async {
-            self.bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
+            let webView = self.bridge?.webView ?? self.findWebView(in: self.view)
+            guard let webView = webView else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.navigate(to: destination, attempt: attempt + 1)
+                }
+                return
+            }
+
+            let script = """
+            (() => {
+                if (typeof window.vitrineNavigate !== 'function') return false;
+                return window.vitrineNavigate('\(destination)') === true;
+            })();
+            """
+            webView.evaluateJavaScript(script) { result, error in
+                if let error = error {
+                    print("Vitrine native navigation error: \\(error)")
+                }
+                if (result as? Bool) != true {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.navigate(to: destination, attempt: attempt + 1)
+                    }
+                }
+            }
         }
+    }
+
+    private func findWebView(in view: UIView) -> WKWebView? {
+        if let webView = view as? WKWebView { return webView }
+        for child in view.subviews {
+            if let webView = findWebView(in: child) { return webView }
+        }
+        return nil
     }
 
     private func sendRemoteEvent(_ name: String, detail: String? = nil) {
