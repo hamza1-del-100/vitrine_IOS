@@ -487,3 +487,74 @@ html.native-ios-tabbar #sidebar { display: none !important; }
     scroll-behavior:auto !important; transition-duration:.01ms !important;
   }
 }
+
+
+/* Vitrine signature motion — intentional, visible, and lightweight */
+@keyframes vIntroBackdrop { from { opacity:1; } to { opacity:0; visibility:hidden; } }
+@keyframes vIntroMark {
+  0% { opacity:0; transform:translateY(12px) scale(.82); filter:blur(8px); }
+  65% { opacity:1; transform:translateY(-2px) scale(1.04); filter:blur(0); }
+  100% { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+@keyframes vIntroBars {
+  0%,100% { transform:scaleY(.35); opacity:.65; }
+  50% { transform:scaleY(1); opacity:1; }
+}
+@keyframes vIntroProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes vScreenItem {
+  from { opacity:0; transform:translate3d(0,18px,0); filter:blur(5px); }
+  to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+}
+@keyframes vCoverReveal {
+  from { opacity:.25; transform:scale(.94); filter:blur(7px); }
+  to { opacity:1; transform:scale(1); filter:blur(0); }
+}
+@keyframes vCoverShine {
+  0% { transform:translateX(-140%) skewX(-18deg); opacity:0; }
+  25% { opacity:.28; }
+  100% { transform:translateX(140%) skewX(-18deg); opacity:0; }
+}
+#vitrineIntro {
+  position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:13px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 42%,rgba(112,79,173,.22),transparent 42%),#08070b;
+  color:#fff; pointer-events:none;
+}
+#vitrineIntro.is-hidden { animation:vIntroBackdrop .48s ease forwards; }
+.intro-mark { height:48px; display:flex; align-items:center; gap:5px; }
+.intro-mark span { width:7px; height:25px; border-radius:8px; background:#b69aff; transform-origin:bottom; animation:vIntroBars .78s ease-in-out infinite; }
+.intro-mark span:nth-child(2) { height:39px; animation-delay:.12s; }
+.intro-mark span:nth-child(3) { height:30px; animation-delay:.24s; }
+.intro-name { font-size:19px; font-weight:850; letter-spacing:6px; padding-left:6px; animation:vIntroMark .65s cubic-bezier(.2,.8,.2,1) both; }
+.intro-caption { color:#a6a0b1; font-size:9px; letter-spacing:2.2px; animation:vIntroMark .7s .12s both; }
+.intro-progress { width:92px; height:2px; margin-top:13px; border-radius:3px; overflow:hidden; background:rgba(255,255,255,.12); }
+.intro-progress span { display:block; width:100%; height:100%; transform-origin:left; background:#b69aff; animation:vIntroProgress .85s cubic-bezier(.4,0,.2,1) both; }
+#view.vitrine-enter > * { animation:vScreenItem .52s cubic-bezier(.2,.75,.25,1) both; }
+#view.vitrine-enter > *:nth-child(1) { animation-delay:.025s; }
+#view.vitrine-enter > *:nth-child(2) { animation-delay:.075s; }
+#view.vitrine-enter > *:nth-child(3) { animation-delay:.12s; }
+#view.vitrine-enter > *:nth-child(4) { animation-delay:.165s; }
+#view.vitrine-enter > *:nth-child(5) { animation-delay:.21s; }
+#view.vitrine-enter > *:nth-child(n+6) { animation-delay:.24s; }
+#view .cards > *, #view .playlist-grid > *, #view .genres > *, #view .settings-card {
+  animation:vScreenItem .48s cubic-bezier(.2,.75,.25,1) both;
+}
+#view .cards > *:nth-child(2n), #view .playlist-grid > *:nth-child(2n) { animation-delay:.07s; }
+#view .cards > *:nth-child(3n), #view .playlist-grid > *:nth-child(3n) { animation-delay:.13s; }
+#npThumb, #view img, .playlist-art, .hero .art { will-change:transform,opacity,filter; }
+#npThumb.vitrine-cover-reveal, #view img.vitrine-cover-reveal {
+  animation:vCoverReveal .62s cubic-bezier(.2,.75,.25,1) both;
+}
+#player.is-playing #npThumb { transition:border-radius .4s ease, box-shadow .4s ease; }
+#player.expanded #npThumb { border-radius:18px; }
+#player.expanded.is-playing #npThumb { box-shadow:0 22px 55px rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.08); }
+.card, .playlist-card, .settings-card, .empty-feature-card, .genre, .tr {
+  -webkit-tap-highlight-color:transparent;
+}
+@media (prefers-reduced-motion:reduce) {
+  #vitrineIntro, #vitrineIntro *, #view.vitrine-enter > *, #view .cards > *,
+  #view .playlist-grid > *, #view .genres > *, #view .settings-card,
+  #npThumb.vitrine-cover-reveal, #view img.vitrine-cover-reveal {
+    animation:none !important;
+  }
+}
