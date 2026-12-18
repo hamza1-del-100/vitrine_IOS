@@ -728,6 +728,21 @@ function setRepeat(mode) {
   b.title = { off: "Répéter : non", all: "Répéter : tout", one: "Répéter : ce titre" }[mode];
 }
 
+function playbackDuration() {
+  const metadataDuration = Number(current()?.duration || 0);
+  const mediaDuration = Number(audio.duration || 0);
+
+  // Some iOS audio streams report a duration much longer than the song
+  // returned by search. Prefer the track metadata in that case.
+  if (metadataDuration > 0 &&
+      (!Number.isFinite(mediaDuration) || mediaDuration <= 0 ||
+       mediaDuration > metadataDuration * 1.25)) {
+    return metadataDuration;
+  }
+  return mediaDuration || metadataDuration || 0;
+}
+
+let durationEndTrackId = null;
 let loadSeq = 0;
 async function loadCurrent(autoplay, retryFresh = false) {
   const t = current();
@@ -737,6 +752,7 @@ async function loadCurrent(autoplay, retryFresh = false) {
     return next(true);
   }
   const seq = ++loadSeq;
+  durationEndTrackId = null;
   updateNowPlaying();
   if (autoplay) $("#npStatus").textContent = isLocal(t) ? "" : "Chargement…";
 
@@ -845,7 +861,7 @@ function syncNativeNowPlaying() {
       artist: t?.artist || "",
       album: "Vitrine",
       artwork: t ? new URL(thumb(t), location.href).href : "",
-      duration: Number(audio.duration || t?.duration || 0),
+      duration: playbackDuration(),
       elapsed: Number(audio.currentTime || 0),
       isPlaying: Boolean(t && !audio.paused)
     });
@@ -891,8 +907,27 @@ audio.addEventListener("error", () => {
 audio.addEventListener("timeupdate", () => {
   syncNativeNowPlaying();
   if (seeking) return;
-  const d = audio.duration || current()?.duration || 0;
-  $("#curTime").textContent = fmt(audio.currentTime);
+
+  const track = current();
+  const metadataDuration = Number(track?.duration || 0);
+  const mediaDuration = Number(audio.duration || 0);
+
+  // If iOS reports a stream duration substantially longer than the
+  // searched track duration, stop at the real track boundary instead
+  // of playing the silent tail of the stream.
+  if (track && metadataDuration > 0 &&
+      Number.isFinite(mediaDuration) &&
+      mediaDuration > metadataDuration * 1.25 &&
+      audio.currentTime >= metadataDuration - 0.5 &&
+      durationEndTrackId !== track.id) {
+    durationEndTrackId = track.id;
+    audio.pause();
+    next(true);
+    return;
+  }
+
+  const d = playbackDuration();
+  $("#curTime").textContent = fmt(Math.min(audio.currentTime, d || audio.currentTime));
   $("#durTime").textContent = fmt(d);
   const v = d ? (audio.currentTime / d) * 1000 : 0;
   const pct = (v / 10) + "%";
@@ -905,12 +940,12 @@ const seekBar = $("#seekBar");
 let seeking = false;
 seekBar.addEventListener("input", () => {
   seeking = true;
-  const d = audio.duration || current()?.duration || 0;
+  const d = playbackDuration();
   seekBar.style.setProperty("--p", seekBar.value / 10 + "%");
   $("#curTime").textContent = fmt((seekBar.value / 1000) * d);
 });
 seekBar.addEventListener("change", () => {
-  const d = audio.duration || current()?.duration || 0;
+  const d = playbackDuration();
   if (d) audio.currentTime = (seekBar.value / 1000) * d;
   seeking = false;
 });
