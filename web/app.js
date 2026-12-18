@@ -1302,7 +1302,7 @@ function renderPlaylistsPage() {
         <div class="a">${p.tracks.length} titre(s)</div>
       </div>`).join("")}</div>` : `<div class="empty">Aucune playlist personnalisée.<br>Appuyez sur « ＋ Créer » pour commencer.</div>`}`;
   $("#mobNewPl").onclick = () => createPlaylist();
-  $("[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+  x$"[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
 }
 
 function renderPlaylist(pid) {
@@ -1463,7 +1463,7 @@ function renderPlaylistsPage() {
         <h2>Music, your way.</h2><p>Create playlists for every mood, moment, and memory. Add songs from your library or Search.</p></section>`}`;
   $("#mobNewPl").onclick = () => createPlaylist();
   $("#playlistQuickAdd").onclick = () => createPlaylist();
-  $("[data-pl]", view).forEach(el => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+  x$"[data-pl]", view).forEach(el => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
 }
 
 function renderSettings() {
