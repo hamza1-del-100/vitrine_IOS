@@ -1302,7 +1302,7 @@ function renderPlaylistsPage() {
         <div class="a">${p.tracks.length} titre(s)</div>
       </div>`).join("")}</div>` : `<div class="empty">Aucune playlist personnalisée.<br>Appuyez sur « ＋ Créer » pour commencer.</div>`}`;
   $("#mobNewPl").onclick = () => createPlaylist();
-  $$$("[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+  $("[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
 }
 
 function renderPlaylist(pid) {
