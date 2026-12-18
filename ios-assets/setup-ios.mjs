@@ -122,6 +122,8 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
 
     private func configureNowPlaying() {
         bridge?.webView?.configuration.userContentController.add(self, name: "vitrineNowPlaying")
+        bridge?.webView?.configuration.userContentController.add(self, name: "vitrineNavigation")
+        bridge?.webView?.configuration.userContentController.add(self, name: "vitrinePlayerPresentation")
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.isEnabled = true
         center.pauseCommand.isEnabled = true
@@ -160,6 +162,14 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "vitrineNavigation", let destination = message.body as? String {
+            (tabBarController as? VitrineNativeTabBarController)?.selectTab(destination)
+            return
+        }
+        if message.name == "vitrinePlayerPresentation", let expanded = message.body as? Bool {
+            (tabBarController as? VitrineNativeTabBarController)?.setTabBarHidden(expanded)
+            return
+        }
         guard message.name == "vitrineNowPlaying", let payload = message.body as? [String: Any] else { return }
         let title = payload["title"] as? String ?? "Vitrine"
         let artist = payload["artist"] as? String ?? ""
@@ -200,6 +210,64 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
 
 }
 
+// A real UIKit tab bar controller. On iOS 26 UIKit supplies the system
+// Liquid Glass treatment; no web/CSS imitation or custom glass material is used.
+final class VitrineNativeTabBarController: UITabBarController, UITabBarControllerDelegate {
+    private let webController = VitrineBridgeViewController()
+    private let destinations = ["home", "search", "playlists", "settings"]
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        delegate = self
+
+        let symbols = ["house", "magnifyingglass", "music.note.list", "gearshape"]
+        let titles = ["Home", "Search", "Playlists", "Settings"]
+        let placeholders = titles.enumerated().map { index, title -> UIViewController in
+            let controller = UIViewController()
+            controller.view.backgroundColor = .systemBackground
+            controller.tabBarItem = UITabBarItem(
+                title: title,
+                image: UIImage(systemName: symbols[index]),
+                selectedImage: UIImage(systemName: symbols[index] + ".fill")
+            )
+            controller.tabBarItem.tag = index
+            return controller
+        }
+        viewControllers = placeholders
+        selectedIndex = 0
+
+        // Leave UITabBar's system appearance untouched so iOS renders its
+        // native tab bar and Liquid Glass according to the installed OS.
+        tabBar.isTranslucent = true
+
+        addChild(webController)
+        webController.view.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(webController.view, belowSubview: tabBar)
+        NSLayoutConstraint.activate([
+            webController.view.topAnchor.constraint(equalTo: view.topAnchor),
+            webController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        webController.didMove(toParent: self)
+    }
+
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        let index = selectedIndex
+        guard destinations.indices.contains(index) else { return }
+        webController.navigate(to: destinations[index])
+    }
+
+    func selectTab(_ destination: String) {
+        guard let index = destinations.firstIndex(of: destination) else { return }
+        selectedIndex = index
+    }
+
+    func setTabBarHidden(_ hidden: Bool) {
+        tabBar.isHidden = hidden
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -210,7 +278,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let appWindow = UIWindow(windowScene: windowScene)
-        appWindow.rootViewController = VitrineBridgeViewController()
+        appWindow.rootViewController = VitrineNativeTabBarController()
         window = appWindow
         appWindow.makeKeyAndVisible()
         SceneDelegateProxy.shared.scene(
