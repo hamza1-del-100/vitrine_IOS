@@ -410,3 +410,13 @@ html, body {
    mini-player clear of that system control; expanded player remains full-screen. */
 @supports (-webkit-touch-callout: none) {
 }
+
+ 
+/* iOS app only: the native UIKit tab bar replaces the web navigation.
+   This class is added only when the Capacitor WKWebView bridge is present. */
+html.native-ios-tabbar #sidebar { display: none !important; }
+@media (max-width: 768px) {
+  html.native-ios-tabbar #main { padding-bottom: calc(112px + var(--safe-bottom)); }
+  html.native-ios-tabbar #player { bottom: calc(8px + var(--safe-bottom)); }
+  html.native-ios-tabbar #player.expanded { bottom: 0; }
+}
