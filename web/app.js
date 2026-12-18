@@ -1302,7 +1302,7 @@ function renderPlaylistsPage() {
         <div class="a">${p.tracks.length} titre(s)</div>
       </div>`).join("")}</div>` : `<div class="empty">Aucune playlist personnalisée.<br>Appuyez sur « ＋ Créer » pour commencer.</div>`}`;
   $("#mobNewPl").onclick = () => createPlaylist();
-  $$("[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
+  $$$("[data-pl]", view).forEach((el) => el.addEventListener("click", () => go("playlist:" + el.dataset.pl)));
 }
 
 function renderPlaylist(pid) {
@@ -1487,7 +1487,7 @@ function renderSettings() {
     <button class="settings-card settings-row" id="settingsLiked"><span class="settings-icon">♡</span><span class="settings-copy"><strong>Liked tracks</strong><small>${liked().length} saved tracks</small></span><span class="settings-chevron">›</span></button>`;
   $("#settingsLibrary").onclick = () => go("library");
   $("#settingsLiked").onclick = () => go("playlist:liked");
-  $("[data-theme]", view).forEach(btn => btn.onclick = () => {
+  $$("[data-theme]", view).forEach(btn => btn.onclick = () => {
     localStorage.setItem("vitrine_theme", btn.dataset.theme);
     document.documentElement.classList.toggle("light-theme", btn.dataset.theme === "white");
     renderSettings();
