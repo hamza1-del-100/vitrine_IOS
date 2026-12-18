@@ -108,6 +108,15 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
         configureNowPlaying()
     }
 
+    func navigate(to destination: String) {
+        let allowed = ["home", "search", "playlists", "settings"]
+        guard allowed.contains(destination) else { return }
+        let script = "window.vitrineNavigate && window.vitrineNavigate('\\(destination)');"
+        DispatchQueue.main.async {
+            self.bridge?.webView?.evaluateJavaScript(script, completionHandler: nil)
+        }
+    }
+
     private func sendRemoteEvent(_ name: String, detail: String? = nil) {
         let script: String
         if let detail = detail {
