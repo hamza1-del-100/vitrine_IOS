@@ -28,10 +28,10 @@ input { font: inherit; -webkit-user-select: text; user-select: text; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800;
   padding: 0 10px 18px; }
 .brand img { width: 34px; height: 34px; }
-nav a, .pl-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px;
+nav a, nav button, .pl-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px;
   border-radius: 6px; color: var(--muted); cursor: pointer; font-weight: 600; }
-nav a:hover, .pl-item:hover { color: var(--text); background: var(--panel2); }
-nav a.active, .pl-item.active { color: var(--text); background: var(--hover); }
+nav a:hover, nav button:hover, .pl-item:hover { color: var(--text); background: var(--panel2); }
+nav a.active, nav button.active, .pl-item.active { color: var(--text); background: var(--hover); }
 .ic { width: 22px; text-align: center; font-size: 18px; }
 .ic.heart { color: var(--accent); }
 .pl-head { display: flex; justify-content: space-between; align-items: center;
@@ -212,18 +212,18 @@ input[type=range]:hover::-webkit-slider-thumb { opacity: 1; }
 
   /* Bottom Tab Bar */
   #sidebar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
     border-radius: 0; padding: 4px 4px calc(4px + var(--safe-bottom));
     background: rgba(18, 18, 18, 0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border-top: 1px solid #262626;
   }
   .brand, .pl-head, #playlists, #netStatus { display: none !important; }
   #sidebar nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
-  #sidebar nav a {
+  #sidebar nav a, #sidebar nav button {
     flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 10px;
     font-weight: 600; text-align: center; background: none !important;
   }
-  #sidebar nav a .ic { font-size: 20px; width: auto; }
+  #sidebar nav a .ic, #sidebar nav button .ic { font-size: 20px; width: auto; }
 
   /* Compact Floating Mini-Player */
   #player {
@@ -327,8 +327,8 @@ html, body {
 .icon-btn.on, .tr.playing .title, .tr.playing .num, .dl-done { color: #fff !important; }
 @media (max-width: 768px) {
   #sidebar { background: #111113; border-top-color: rgba(255,255,255,.12); }
-  #sidebar nav a.active { color: #fff; }
-  #sidebar nav a.active .ic { color: #A78BFA; }
+  #sidebar nav a.active, #sidebar nav button.active { color: #fff; }
+  #sidebar nav a.active .ic, #sidebar nav button.active .ic { color: #A78BFA; }
   #sidebar nav a .ic { color: inherit; }
   #player { background: #242426; border: 1px solid rgba(255,255,255,.08); }
 }
