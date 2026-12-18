@@ -219,61 +219,66 @@ final class VitrineBridgeViewController: CAPBridgeViewController, WKScriptMessag
 
 }
 
-// A real UIKit tab bar controller. On iOS 26 UIKit supplies the system
-// Liquid Glass treatment; no web/CSS imitation or custom glass material is used.
-final class VitrineNativeTabBarController: UITabBarController, UITabBarControllerDelegate {
+// A single WKWebView is hosted beside a real UIKit UITabBar. Using a
+// UITabBarController with placeholder view controllers would cover the web app
+// with empty child screens, so this container keeps one persistent web view.
+final class VitrineNativeTabBarController: UIViewController, UITabBarDelegate {
     private let webController = VitrineBridgeViewController()
+    private let nativeTabBar = UITabBar()
     private let destinations = ["home", "search", "playlists", "settings"]
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        delegate = self
+        view.backgroundColor = .black
 
         let symbols = ["house", "magnifyingglass", "music.note.list", "gearshape"]
         let titles = ["Home", "Search", "Playlists", "Settings"]
-        let placeholders = titles.enumerated().map { index, title -> UIViewController in
-            let controller = UIViewController()
-            controller.view.backgroundColor = .systemBackground
-            controller.tabBarItem = UITabBarItem(
+        nativeTabBar.items = titles.enumerated().map { index, title in
+            UITabBarItem(
                 title: title,
                 image: UIImage(systemName: symbols[index]),
                 selectedImage: UIImage(systemName: symbols[index] + ".fill")
             )
-            controller.tabBarItem.tag = index
-            return controller
         }
-        viewControllers = placeholders
-        selectedIndex = 0
-
-        // Leave UITabBar's system appearance untouched so iOS renders its
-        // native tab bar and Liquid Glass according to the installed OS.
-        tabBar.isTranslucent = true
+        nativeTabBar.selectedItem = nativeTabBar.items?.first
+        nativeTabBar.delegate = self
+        nativeTabBar.isTranslucent = true
+        nativeTabBar.translatesAutoresizingMaskIntoConstraints = false
 
         addChild(webController)
         webController.view.translatesAutoresizingMaskIntoConstraints = false
-        view.insertSubview(webController.view, belowSubview: tabBar)
+        view.addSubview(webController.view)
+        view.addSubview(nativeTabBar)
+
         NSLayoutConstraint.activate([
             webController.view.topAnchor.constraint(equalTo: view.topAnchor),
             webController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            webController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            nativeTabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            nativeTabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            nativeTabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            nativeTabBar.heightAnchor.constraint(equalToConstant: 84)
         ])
         webController.didMove(toParent: self)
+        view.bringSubviewToFront(nativeTabBar)
     }
 
-    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        let index = selectedIndex
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        let index = item == tabBar.items?.first ? 0 : (tabBar.items ?? []).firstIndex(of: item) ?? -1
         guard destinations.indices.contains(index) else { return }
         webController.navigate(to: destinations[index])
     }
 
     func selectTab(_ destination: String) {
-        guard let index = destinations.firstIndex(of: destination) else { return }
-        selectedIndex = index
+        guard let index = destinations.firstIndex(of: destination),
+              let items = nativeTabBar.items, items.indices.contains(index) else { return }
+        nativeTabBar.selectedItem = items[index]
     }
 
     func setTabBarHidden(_ hidden: Bool) {
-        tabBar.isHidden = hidden
+        nativeTabBar.isHidden = hidden
     }
 }
 
