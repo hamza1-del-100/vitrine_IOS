@@ -558,3 +558,13 @@ html.native-ios-tabbar #sidebar { display: none !important; }
     animation:none !important;
   }
 }
+
+/* Keep the desktop/web experience unchanged; this motion layer is for the iPhone app. */
+@media (min-width:769px) {
+  #vitrineIntro { display:none !important; }
+  #view.vitrine-enter, #view.vitrine-enter > *,
+  #view .cards > *, #view .playlist-grid > *, #view .genres > *, #view .settings-card,
+  #npThumb.vitrine-cover-reveal, #view img.vitrine-cover-reveal {
+    animation:none !important;
+  }
+}
