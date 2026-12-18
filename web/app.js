@@ -1152,7 +1152,7 @@ function go(v) {
   S.view = v;
   $("#player").classList.remove("expanded");
   const tab = v.startsWith("playlist:") ? "playlists" : v === "library" ? "settings" : v;
-  $("#sidebar [data-view]").forEach((a) => {
+  $$("#sidebar [data-view]").forEach((a) => {
     const selected = a.dataset.view === tab;
     a.classList.toggle("active", selected);
     if (selected) a.setAttribute("aria-current", "page");
