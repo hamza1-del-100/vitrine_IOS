@@ -833,11 +833,23 @@ function updatePlayBtn() {
   $("#player").classList.toggle("is-playing", playing);
 }
 
+function revealVitrineCover(image) {
+  if (!image) return;
+  image.classList.remove("vitrine-cover-reveal");
+  void image.offsetWidth;
+  image.classList.add("vitrine-cover-reveal");
+}
+
 function updateNowPlaying() {
   const t = current();
   $("#npTitle").textContent = t ? t.title : "Aucun titre";
   $("#npArtist").textContent = t ? t.artist : "";
-  $("#npThumb").src = thumb(t);
+  const cover = $("#npThumb");
+  const nextCover = thumb(t);
+  if (cover.src !== new URL(nextCover, location.href).href) {
+    cover.onload = () => revealVitrineCover(cover);
+    cover.src = nextCover;
+  }
   document.title = t ? `${t.title} • ${t.artist}` : "Vitrine";
   if (t && "mediaSession" in navigator) {
     try {
@@ -1560,16 +1572,35 @@ if (window.webkit?.messageHandlers?.vitrineNavigation) {
 
 /* ------------------------------------------------------------ démarrage */
 (async function init() {
-  setVolume(+(localStorage.getItem("volume") || 80));
-  setRepeat(S.repeat);
-  $("#shuffleBtn").classList.toggle("on", S.shuffle);
-  await loadLibrary();
-  await checkOnline();
-  restoreSession();
-  render();
-  try { S.downloads = await api("/api/downloads"); } catch { /* */ }
-  if (Object.values(S.downloads).some((d) => d.status === "downloading")) pollDownloads();
-  setInterval(checkOnline, 10000);
-  addEventListener("online", checkOnline);
-  addEventListener("offline", checkOnline);
+  const introStartedAt = performance.now();
+  try {
+    setVolume(+(localStorage.getItem("volume") || 80));
+    setRepeat(S.repeat);
+    $("#shuffleBtn").classList.toggle("on", S.shuffle);
+    await loadLibrary();
+    await checkOnline();
+    restoreSession();
+    render();
+    const initialView = $("#view");
+    initialView.classList.remove("vitrine-enter");
+    void initialView.offsetWidth;
+    initialView.classList.add("vitrine-enter");
+    try { S.downloads = await api("/api/downloads"); } catch { /* */ }
+    if (Object.values(S.downloads).some((d) => d.status === "downloading")) pollDownloads();
+    setInterval(checkOnline, 10000);
+    addEventListener("online", checkOnline);
+    addEventListener("offline", checkOnline);
+  } catch (error) {
+    console.error("Vitrine startup:", error);
+    toast("Some content could not be loaded. Check your connection.", true);
+  } finally {
+    const intro = $("#vitrineIntro");
+    if (intro) {
+      const wait = Math.max(0, 850 - (performance.now() - introStartedAt));
+      setTimeout(() => {
+        intro.classList.add("is-hidden");
+        setTimeout(() => intro.remove(), 520);
+      }, wait);
+    }
+  }
 })();
